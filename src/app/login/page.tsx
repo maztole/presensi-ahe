@@ -69,27 +69,29 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-100 flex flex-col justify-center items-center p-4 relative text-slate-800">
+    <div className="min-h-dvh w-full bg-slate-100 flex flex-col items-center px-4 py-6 relative overflow-x-hidden text-slate-800">
       {/* Background Soft Decorations */}
-      <div className="absolute -top-40 -left-40 w-96 h-96 bg-blue-400/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-indigo-400/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="fixed inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute -top-40 -left-40 w-96 h-96 bg-blue-400/10 rounded-full blur-3xl" />
+        <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-indigo-400/10 rounded-full blur-3xl" />
+      </div>
 
       {/* Main Card */}
-      <div className="w-full max-w-md bg-white border border-slate-200/80 rounded-3xl p-8 shadow-xl relative z-10 space-y-6">
+      <div className="my-auto w-full max-w-md bg-white border border-slate-200/80 rounded-3xl p-6 sm:p-8 shadow-xl relative z-10 space-y-5 sm:space-y-6">
         {/* Brand & Title */}
-        <div className="text-center space-y-2">
+        <div className="text-center space-y-1.5 sm:space-y-2">
           <Image
             src="/images/logo-ahe.png"
             alt="Logo AHE"
             width={500}
             height={500}
-            className="mx-auto h-30 w-30 object-contain mb-1"
+            className="mx-auto h-20 w-20 sm:h-28 sm:w-28 object-contain mb-1"
           />
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
             SIPENA - AHE
           </h1>
           <p className="text-xs text-slate-500">
-            Sistem Informasi Presensi & Manajemen AHE
+            Sistem Informasi Presensi &amp; Manajemen AHE
           </p>
         </div>
 

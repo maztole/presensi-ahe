@@ -1,4 +1,4 @@
-import { PrismaClient } from "@prisma/client";
+﻿import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
 import "dotenv/config";
@@ -10,7 +10,7 @@ const prisma = new PrismaClient({ adapter });
 async function main() {
   console.log("Seeding data into Supabase...");
 
-  // 1. Seed Admin User for Login
+  // 1. Seed Admin User
   const adminUser = await prisma.user.upsert({
     where: { email: "admin@bimbel.id" },
     update: {
@@ -24,123 +24,57 @@ async function main() {
       role: "ADMIN",
     },
   });
-
   console.log("Admin User created:", adminUser.email);
 
-  // 2. Seed Data Tentor / Pengajar
-  const tutorsData = [
+  // 2. Seed Branches
+  const branchesData = [
     {
-      nip: "TUT202601",
-      name: "Kak Aris Munandar, S.Si.",
-      gender: "Laki-laki",
-      phone: "085711223344",
-      email: "aris.m@bimbel.id",
-      specialization: "Matematika Saintek",
-      status: "ACTIVE" as const,
+      code: "CBG-001",
+      name: "Cabang Patemon",
+      address: "Jl. Patemon Raya No. 12, Gunungpati",
+      phone: "081234567810",
+      isActive: true,
     },
     {
-      nip: "TUT202602",
-      name: "Kak Dinda Rahma, S.Pd.",
-      gender: "Perempuan",
-      phone: "085711223355",
-      email: "dinda.r@bimbel.id",
-      specialization: "Bahasa Inggris & TOEFL",
-      status: "ACTIVE" as const,
+      code: "CBG-002",
+      name: "Cabang Nongkosawit",
+      address: "Jl. Nongkosawit No. 45, Gunungpati",
+      phone: "081234567820",
+      isActive: true,
     },
     {
-      nip: "TUT202603",
-      name: "Kak Bayu Pratama, S.T.",
-      gender: "Laki-laki",
-      phone: "085711223366",
-      email: "bayu.p@bimbel.id",
-      specialization: "Fisika & Kimia SMA",
-      status: "ACTIVE" as const,
+      code: "CBG-003",
+      name: "Cabang Ngijo",
+      address: "Jl. Raya Ngijo No. 8, Gunungpati",
+      phone: "081234567830",
+      isActive: true,
     },
     {
-      nip: "TUT202604",
-      name: "Kak Rian Hidayat, M.Si.",
-      gender: "Laki-laki",
-      phone: "085711223377",
-      email: "rian.h@bimbel.id",
-      specialization: "Biologi & IPA SMP",
-      status: "ACTIVE" as const,
+      code: "CBG-004",
+      name: "Cabang Banjarejo",
+      address: "Jl. Banjarejo Asri No. 19, Gunungpati",
+      phone: "081234567840",
+      isActive: true,
     },
     {
-      nip: "TUT202605",
-      name: "Kak Nabila Safitri, S.Pd.",
-      gender: "Perempuan",
-      phone: "085711223388",
-      email: "nabila.s@bimbel.id",
-      specialization: "Bahasa Indonesia",
-      status: "ACTIVE" as const,
+      code: "CBG-005",
+      name: "Cabang Kaligetas",
+      address: "Jl. Kaligetas Indah No. 5, Mijen",
+      phone: "081234567850",
+      isActive: true,
     },
   ];
 
-  for (const t of tutorsData) {
-    await prisma.tutor.upsert({
-      where: { nip: t.nip },
-      update: t,
-      create: t,
+  for (const b of branchesData) {
+    await prisma.branch.upsert({
+      where: { code: b.code },
+      update: b,
+      create: b,
     });
   }
+  console.log("5 Branches successfully seeded.");
 
-  console.log("5 Tutors successfully seeded.");
-
-  // 3. Seed Data Siswa
-  const studentsData = [
-    {
-      nis: "2026001",
-      name: "Ahmad Rizky",
-      gender: "Laki-laki",
-      schoolOrigin: "SMAN 1 City",
-      gradeLevel: "12 SMA",
-      parentName: "Bapak Rahmad",
-      parentPhone: "081299887711",
-      status: "ACTIVE" as const,
-    },
-    {
-      nis: "2026002",
-      name: "Siti Nurhaliza",
-      gender: "Perempuan",
-      schoolOrigin: "SMA 2 Nusantara",
-      gradeLevel: "12 SMA",
-      parentName: "Ibu Fatimah",
-      parentPhone: "081299887722",
-      status: "ACTIVE" as const,
-    },
-    {
-      nis: "2026003",
-      name: "Budi Santoso",
-      gender: "Laki-laki",
-      schoolOrigin: "SMPN 9",
-      gradeLevel: "9 SMP",
-      parentName: "Bapak Joko",
-      parentPhone: "081299887733",
-      status: "ACTIVE" as const,
-    },
-    {
-      nis: "2026004",
-      name: "Clarissa Putri",
-      gender: "Perempuan",
-      schoolOrigin: "SDIT Utama",
-      gradeLevel: "5 SD",
-      parentName: "Ibu Ratna",
-      parentPhone: "081299887744",
-      status: "ACTIVE" as const,
-    },
-  ];
-
-  for (const s of studentsData) {
-    await prisma.student.upsert({
-      where: { nis: s.nis },
-      update: s,
-      create: s,
-    });
-  }
-
-  console.log("4 Students successfully seeded.");
-
-  // 4. Seed Honor Rate Configs
+  // 3. Seed Honor Rate Configs
   const honorRateConfigs = [
     { gradeLevel: "SD", rate: 18000 },
     { gradeLevel: "SMP", rate: 20000 },
@@ -153,22 +87,23 @@ async function main() {
       create: h,
     });
   }
+  console.log("Honor Rate Configs successfully seeded.");
 
-  // 5. Seed SPP Rate Configs
-  const sppRateConfigs = [
-    { gradeLevel: "SD", rate: 350000 },
-    { gradeLevel: "SMP", rate: 450000 },
-    { gradeLevel: "SMA", rate: 550000 },
-  ];
-  for (const s of sppRateConfigs) {
-    await prisma.sppRateConfig.upsert({
-      where: { gradeLevel: s.gradeLevel },
-      update: { rate: s.rate },
-      create: s,
-    });
-  }
+  // 4. Seed CMS Settings
+  await prisma.settingCMS.upsert({
+    where: { id: "default-settings" },
+    update: {},
+    create: {
+      id: "default-settings",
+      lesName: "Presensi AHE",
+      lesTagline: "Sistem Presensi Tentor AHE",
+      accentColor: "blue",
+      themeMode: "light",
+      lateToleranceMinutes: 15,
+    },
+  });
+  console.log("CMS Settings seeded.");
 
-  console.log("Financial Rate Configs successfully seeded.");
   console.log("Seeding finished successfully!");
 }
 

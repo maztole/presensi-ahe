@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { useThemeCMS } from "@/context/ThemeContext";
+import { FloatingNotice } from "@/components/ui/FloatingNotice";
 import {
   Building2,
   Plus,
@@ -9,7 +10,6 @@ import {
   RefreshCw,
   Edit,
   Trash2,
-  CheckCircle2,
   Users,
   Phone,
   X,
@@ -184,12 +184,12 @@ export default function BranchManagementPage() {
         </div>
       </div>
 
-      {notice && (
-        <div className="p-3.5 bg-emerald-500 text-white rounded-2xl text-xs font-semibold flex items-center gap-2 animate-in fade-in">
-          <CheckCircle2 size={16} />
-          <span>{notice}</span>
-        </div>
-      )}
+      {/* Floating Notice - tidak mengubah layout */}
+      <FloatingNotice
+        notice={notice}
+        onClose={() => setNotice(null)}
+        duration={3500}
+      />
 
       {/* Search & Stats */}
       <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3">

@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { useThemeCMS } from "@/context/ThemeContext";
+import { FloatingNotice } from "@/components/ui/FloatingNotice";
 import {
   GraduationCap,
   Search,
@@ -11,7 +12,6 @@ import {
   CalendarDays,
   Building2,
   Trash2,
-  CheckCircle2,
   X,
   UserCheck,
   Edit,
@@ -257,12 +257,12 @@ export default function TutorAttendancePage() {
         </div>
       </div>
 
-      {notice && (
-        <div className="p-3.5 bg-emerald-500 text-white rounded-2xl text-xs font-semibold flex items-center gap-2 shadow-lg animate-in fade-in">
-          <CheckCircle2 size={16} />
-          <span>{notice}</span>
-        </div>
-      )}
+      {/* Floating Notice - tidak mengubah layout */}
+      <FloatingNotice
+        notice={notice}
+        onClose={() => setNotice(null)}
+        duration={3500}
+      />
 
       {/* Filter & Search Bar */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">

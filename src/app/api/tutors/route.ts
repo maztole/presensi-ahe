@@ -4,53 +4,6 @@ import { prisma } from "@/lib/prisma";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-const mockTutors = [
-  {
-    id: "tut-1",
-    nip: "TUT202601",
-    name: "Kak Aris Munandar, S.Si.",
-    gender: "Laki-laki",
-    phone: "085711223344",
-    email: "aris.m@bimbel.id",
-    specialization: "Matematika Saintek & UTBK",
-    status: "ACTIVE",
-    createdAt: new Date().toISOString(),
-  },
-  {
-    id: "tut-2",
-    nip: "TUT202602",
-    name: "Kak Dinda Rahma, S.Pd.",
-    gender: "Perempuan",
-    phone: "085711223355",
-    email: "dinda.r@bimbel.id",
-    specialization: "Bahasa Inggris & TOEFL",
-    status: "ACTIVE",
-    createdAt: new Date().toISOString(),
-  },
-  {
-    id: "tut-3",
-    nip: "TUT202603",
-    name: "Kak Bayu Pratama",
-    gender: "Laki-laki",
-    phone: "085711223366",
-    email: "bayu.p@bimbel.id",
-    specialization: "Fisika & Kimia SMA",
-    status: "ACTIVE",
-    createdAt: new Date().toISOString(),
-  },
-  {
-    id: "tut-4",
-    nip: "TUT202604",
-    name: "Kak Rian Hidayat, M.Si.",
-    gender: "Laki-laki",
-    phone: "085711223377",
-    email: "rian.h@bimbel.id",
-    specialization: "Biologi & IPA SMP",
-    status: "ACTIVE",
-    createdAt: new Date().toISOString(),
-  },
-];
-
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);

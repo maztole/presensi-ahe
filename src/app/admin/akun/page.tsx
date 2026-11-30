@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import { useThemeCMS } from "@/context/ThemeContext";
+import { FloatingNotice } from "@/components/ui/FloatingNotice";
 import {
   UserCog,
   ShieldCheck,
@@ -11,8 +12,6 @@ import {
   RefreshCw,
   Edit,
   Trash2,
-  CheckCircle2,
-  AlertCircle,
   Key,
   Mail,
   Phone,
@@ -269,19 +268,12 @@ export default function ManajemenAkunPage() {
         </div>
       </div>
 
-      {/* Notice Alert */}
-      {notice && (
-        <div
-          className={`p-4 rounded-2xl text-xs font-semibold flex items-center gap-2.5 animate-in fade-in ${
-            notice.type === "success"
-              ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800"
-              : "bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800"
-          }`}
-        >
-          {notice.type === "success" ? <CheckCircle2 size={16} /> : <AlertCircle size={16} />}
-          <span>{notice.text}</span>
-        </div>
-      )}
+      {/* Floating Notice - tidak mengubah layout */}
+      <FloatingNotice
+        notice={notice}
+        onClose={() => setNotice(null)}
+        duration={3500}
+      />
 
       {/* Filter Tabs & Search Bar */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4">

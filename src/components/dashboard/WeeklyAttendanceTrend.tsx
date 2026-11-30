@@ -15,7 +15,6 @@ import { TrendingUp, Loader2 } from "lucide-react";
 
 interface TrendData {
   day: string;
-  siswa: number;
   tentor: number;
 }
 
@@ -56,7 +55,7 @@ export function WeeklyAttendanceTrend() {
             </span>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Pergerakan grafik kehadiran siswa dan tentor dari database
+            Pergerakan grafik kehadiran tentor dari database
           </p>
         </div>
 
@@ -120,21 +119,12 @@ export function WeeklyAttendanceTrend() {
               <Legend wrapperStyle={{ fontSize: "12px", paddingTop: "8px" }} />
               <Line
                 type="monotone"
-                name="Kehadiran Siswa"
-                dataKey="siswa"
-                stroke="#2563eb"
-                strokeWidth={3}
-                dot={{ r: 4, fill: "#2563eb", strokeWidth: 2, stroke: "#ffffff" }}
-                activeDot={{ r: 6 }}
-              />
-              <Line
-                type="monotone"
                 name="Kehadiran Tentor"
                 dataKey="tentor"
                 stroke="#8b5cf6"
-                strokeWidth={2}
-                strokeDasharray="4 4"
-                dot={{ r: 3, fill: "#8b5cf6" }}
+                strokeWidth={3}
+                dot={{ r: 4, fill: "#8b5cf6", strokeWidth: 2, stroke: "#ffffff" }}
+                activeDot={{ r: 6 }}
               />
             </LineChart>
           </ResponsiveContainer>

@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { AddStudentModal } from "./AddStudentModal";
+import { AddTutorModal } from "./AddTutorModal";
 
 interface AddUserModalProps {
   isOpen: boolean;
@@ -10,5 +10,5 @@ interface AddUserModalProps {
 }
 
 export function AddUserModal({ isOpen, onClose, onSave }: AddUserModalProps) {
-  return <AddStudentModal isOpen={isOpen} onClose={onClose} onSave={onSave} />;
+  return <AddTutorModal isOpen={isOpen} onClose={onClose} onSave={onSave} />;
 }

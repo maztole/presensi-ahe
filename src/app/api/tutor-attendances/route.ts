@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { buildAttendanceDedupeKey } from "@/lib/attendance-dedupe";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -39,96 +40,6 @@ export async function GET(req: NextRequest) {
       };
     }
 
-    // Auto-sync missing TutorAttendance from validated Student Attendances for target range
-    if ((date && date.includes("-")) || (month && month.includes("-"))) {
-      try {
-        const studentAtts = await prisma.attendance.findMany({
-          where: {
-            date: { gte: startOfDay, lte: endOfDay },
-          },
-          include: { tutor: true, student: true },
-        });
-
-        for (const sa of studentAtts) {
-          let tId = sa.tutorId;
-          const tName = sa.tutor?.name || sa.recordedBy;
-
-          if (!tId && tName && tName !== "-") {
-            let existingTutor = await prisma.tutor.findFirst({
-              where: { name: { contains: tName, mode: "insensitive" } },
-            });
-            if (!existingTutor) {
-              existingTutor = await prisma.tutor.create({
-                data: {
-                  nip: `TUT-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-                  name: tName,
-                  phone: "081234567890",
-                },
-              });
-            }
-            tId = existingTutor.id;
-            await prisma.attendance.update({
-              where: { id: sa.id },
-              data: { tutorId: tId },
-            });
-          }
-
-          if (tId) {
-            const studentGrade = sa.student?.gradeLevel || "";
-            let normGrade = "SMA";
-            if (studentGrade.toUpperCase().includes("SMP")) normGrade = "SMP";
-            else if (studentGrade.toUpperCase().includes("SD")) normGrade = "SD";
-            else if (studentGrade.toUpperCase().includes("SMA")) normGrade = "SMA";
-
-            // Tentukan awal dan akhir hari untuk tanggal presensi ini
-            const saDate = sa.date ? new Date(sa.date) : new Date();
-            const saDayStart = new Date(saDate.getFullYear(), saDate.getMonth(), saDate.getDate(), 0, 0, 0, 0);
-            const saDayEnd = new Date(saDate.getFullYear(), saDate.getMonth(), saDate.getDate(), 23, 59, 59, 999);
-
-            const timeInDate = sa.timeIn ? new Date(sa.timeIn) : new Date(sa.date);
-
-            // Cari existing TutorAttendance dalam rentang hari yang sama untuk tentor & jenjang ini
-            const existingTutorAtt = await prisma.tutorAttendance.findFirst({
-              where: {
-                tutorId: tId,
-                date: { gte: saDayStart, lte: saDayEnd },
-                gradeLevel: normGrade,
-                ...(sa.branchId ? { branchId: sa.branchId } : {}),
-              },
-            });
-
-            if (!existingTutorAtt) {
-              await prisma.tutorAttendance.create({
-                data: {
-                  tutorId: tId,
-                  branchId: sa.branchId,
-                  date: sa.date,
-                  timeIn: timeInDate,
-                  timeOut: new Date(timeInDate.getTime() + 60 * 60 * 1000),
-                  gradeLevel: normGrade,
-                  teachingHours: 1.0,
-                  status: "HADIR",
-                  sessionTopic: (sa as any).materi || sa.sessionInfo || `Mengajar ${normGrade}`,
-                  notes: sa.notes || `Presensi otomatis dari validasi siswa (${sa.status})`,
-                  recordedBy: "SISTEM_VALIDASI",
-                },
-              });
-            } else if (existingTutorAtt.recordedBy === "SISTEM_VALIDASI") {
-              // Update jenjang jika sebelumnya salah default ke SMA
-              if (existingTutorAtt.gradeLevel !== normGrade) {
-                await prisma.tutorAttendance.update({
-                  where: { id: existingTutorAtt.id },
-                  data: { gradeLevel: normGrade },
-                });
-              }
-            }
-          }
-        }
-      } catch (syncErr) {
-        console.error("[Auto-sync TutorAttendance Error]:", syncErr);
-      }
-    }
-
     const tutorCondition: any = {};
     if (tutorId) {
       tutorCondition.tutorId = tutorId;
@@ -149,16 +60,13 @@ export async function GET(req: NextRequest) {
       orderBy: { createdAt: "desc" },
     });
 
-    // Deduplikasi record berulang pada tanggal, tentor, jenjang, & cabang yang sama
+    // Deduplikasi record berulang pada tanggal, tentor, cabang, & jam mulai yang sama
     const uniqueMap = new Map<string, any>();
 
     for (const a of attendances) {
       const dateObj = a.date ? new Date(a.date) : new Date();
       const dateKey = dateObj.toISOString().split("T")[0];
-      const tId = a.tutorId || a.recordedBy || "unknown";
-      const branchKey = a.branchId || "default";
-      const gradeKey = a.gradeLevel || "SMA";
-      const dedupeKey = `${tId}_${dateKey}_${gradeKey}_${branchKey}`;
+      const dedupeKey = buildAttendanceDedupeKey(a);
 
       if (!uniqueMap.has(dedupeKey)) {
         const dayName = new Intl.DateTimeFormat("id-ID", { weekday: "long" }).format(dateObj);
@@ -249,6 +157,51 @@ export async function POST(req: NextRequest) {
       if (!isNaN(hours) && !isNaN(minutes)) {
         calculatedTimeOut.setHours(hours, minutes, 0, 0);
       }
+    }
+
+    const dayStart = new Date(
+      attendanceDate.getFullYear(),
+      attendanceDate.getMonth(),
+      attendanceDate.getDate(),
+      0,
+      0,
+      0,
+      0
+    );
+    const dayEnd = new Date(
+      attendanceDate.getFullYear(),
+      attendanceDate.getMonth(),
+      attendanceDate.getDate(),
+      23,
+      59,
+      59,
+      999
+    );
+
+    const existingSameSession = await prisma.tutorAttendance.findFirst({
+      where: {
+        tutorId: targetTutorId,
+        branchId: resolvedBranchId,
+        date: { gte: dayStart, lte: dayEnd },
+        timeIn: calculatedTimeIn,
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    if (existingSameSession) {
+      const updatedExisting = await prisma.tutorAttendance.update({
+        where: { id: existingSameSession.id },
+        data: {
+          timeOut: calculatedTimeOut,
+          status: (status?.toUpperCase() || "HADIR") as any,
+          sessionTopic: sessionTopic || existingSameSession.sessionTopic,
+          gradeLevel: gradeLevel || existingSameSession.gradeLevel,
+          teachingHours: teachingHours ? Number(teachingHours) : existingSameSession.teachingHours,
+          notes: notes !== undefined ? notes : existingSameSession.notes,
+          recordedBy: tutorName || existingSameSession.recordedBy,
+        },
+      });
+      return NextResponse.json({ success: true, data: updatedExisting }, { status: 200 });
     }
 
     let newAttendance;

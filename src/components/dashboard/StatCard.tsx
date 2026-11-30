@@ -51,25 +51,25 @@ export function StatCard({
   const styles = colorStyles[colorVariant] || colorStyles.blue;
 
   return (
-    <div className="p-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
-      <div className="flex items-start justify-between">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+    <div className="p-3.5 sm:p-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs hover:shadow-md transition-all flex flex-col justify-between">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0 flex-1">
+          <p className="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
             {title}
           </p>
-          <h3 className="text-2xl font-bold text-slate-800 dark:text-slate-100 mt-1">
+          <h3 className="text-base sm:text-2xl font-bold text-slate-800 dark:text-slate-100 mt-0.5 sm:mt-1 truncate">
             {value}
           </h3>
         </div>
-        <div className={`p-3 rounded-xl ${styles.bg} ${styles.text} border ${styles.border}`}>
-          <Icon className="w-5 h-5" />
+        <div className={`p-2 sm:p-3 rounded-xl shrink-0 ${styles.bg} ${styles.text} border ${styles.border}`}>
+          <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
         </div>
       </div>
 
-      <div className="mt-3 flex items-center justify-between text-xs">
+      <div className="mt-2.5 sm:mt-3 flex items-center justify-between text-[11px] sm:text-xs">
         {change && (
           <span
-            className={`font-semibold inline-flex items-center gap-1 ${
+            className={`font-semibold inline-flex items-center gap-1 shrink-0 ${
               isPositive ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"
             }`}
           >

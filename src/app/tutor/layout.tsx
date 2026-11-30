@@ -1,46 +1,26 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import { ThemeProvider } from "@/context/ThemeContext";
-import { TutorSidebar } from "@/components/tutor/TutorSidebar";
-import { TutorHeader } from "@/components/tutor/TutorHeader";
-import { TutorThemeModal } from "@/components/cms/TutorThemeModal";
+import { TutorBottomNav } from "@/components/tutor/TutorBottomNav";
+import { TutorFloatingThemeToggle } from "@/components/tutor/TutorFloatingThemeToggle";
 
 function TutorLayoutContent({ children }: { children: React.ReactNode }) {
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
-  const [isThemeModalOpen, setIsThemeModalOpen] = useState(false);
-
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex transition-colors text-slate-900 dark:text-slate-100">
-      {/* Sidenav Sidebar */}
-      <TutorSidebar
-        mobileOpen={mobileOpen}
-        setMobileOpen={setMobileOpen}
-        collapsed={collapsed}
-        setCollapsed={setCollapsed}
-      />
-
-      {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0">
-        <TutorHeader
-          mobileOpen={mobileOpen}
-          setMobileOpen={setMobileOpen}
-          collapsed={collapsed}
-          setCollapsed={setCollapsed}
-          onOpenThemeModal={() => setIsThemeModalOpen(true)}
-        />
-        <main className="flex-1 p-4 md:p-6 lg:p-8 w-full max-w-[1920px] mx-auto space-y-6">
+    <div className="min-h-screen bg-slate-200/70 dark:bg-slate-950 flex justify-center transition-colors text-slate-900 dark:text-slate-100">
+      {/* Bounded Web App Shell (Portrait Centered Frame with Side Borders) */}
+      <div className="w-full max-w-xl min-h-screen bg-slate-50 dark:bg-slate-900/70 sm:border-x border-slate-200/90 dark:border-slate-800/80 sm:shadow-[0_0_40px_rgba(15,23,42,0.06)] dark:sm:shadow-[0_0_40px_rgba(0,0,0,0.45)] flex flex-col relative">
+        {/* Main Content Area */}
+        <main className="flex-1 w-full px-4 pt-5 sm:pt-6 pb-24 space-y-4">
           {children}
         </main>
-      </div>
 
-      {/* Modal Pengaturan Tema & Warna Akses Tentor */}
-      <TutorThemeModal
-        key={isThemeModalOpen ? "tutor-theme-modal-open" : "tutor-theme-modal-closed"}
-        isOpen={isThemeModalOpen}
-        onClose={() => setIsThemeModalOpen(false)}
-      />
+        {/* Floating Theme Toggle (Above Bottom Nav, Bottom Right) */}
+        <TutorFloatingThemeToggle />
+
+        {/* Bottom Navigation Bar */}
+        <TutorBottomNav />
+      </div>
     </div>
   );
 }

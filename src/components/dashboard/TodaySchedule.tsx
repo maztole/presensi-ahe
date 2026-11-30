@@ -85,7 +85,7 @@ export function TodaySchedule() {
           </p>
         </div>
         <Link
-          href={userRole === "tutor" ? "/tutor/presensi" : "/admin/presensi/siswa"}
+          href={userRole === "tutor" ? "/tutor/presensi" : "/admin/presensi/tutor"}
           className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-700 flex items-center gap-1"
         >
           Lihat Presensi <ChevronRight size={14} />

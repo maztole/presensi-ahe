@@ -103,13 +103,9 @@ export function RecentAttendance() {
                       {record.name}
                     </p>
                     <span
-                      className={`text-[10px] px-1.5 py-0.2 rounded font-medium ${
-                        record.role === "tutor"
-                          ? "bg-purple-100 dark:bg-purple-900/50 text-purple-600 dark:text-purple-300"
-                          : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
-                      }`}
+                      className="text-[10px] px-1.5 py-0.2 rounded font-medium bg-purple-100 dark:bg-purple-900/50 text-purple-600 dark:text-purple-300"
                     >
-                      {record.role === "tutor" ? "Tutor" : "Siswa"}
+                      Tentor
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-400 truncate">

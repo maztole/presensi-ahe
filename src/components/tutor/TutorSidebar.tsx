@@ -11,7 +11,7 @@ import {
   Receipt,
   X,
   GraduationCap,
-  Settings,
+  User,
 } from "lucide-react";
 
 interface TutorSidebarProps {
@@ -37,12 +37,7 @@ export function TutorSidebar({
       icon: LayoutDashboard,
     },
     {
-      name: "Jadwal Mengajar",
-      href: "/tutor/jadwal",
-      icon: CalendarDays,
-    },
-    {
-      name: "Presensi Siswa",
+      name: "Presensi Mengajar",
       href: "/tutor/presensi",
       icon: UserCheck,
     },
@@ -52,9 +47,9 @@ export function TutorSidebar({
       icon: Receipt,
     },
     {
-      name: "Pengaturan Akun",
+      name: "Akun",
       href: "/tutor/pengaturan",
-      icon: Settings,
+      icon: User,
     },
   ];
 

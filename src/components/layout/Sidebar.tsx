@@ -8,18 +8,15 @@ import { useThemeCMS } from "@/context/ThemeContext";
 import {
   LayoutDashboard,
   UserCheck,
-  UserX,
   History,
   GraduationCap,
-  Users,
-  HeartHandshake,
   FileSpreadsheet,
   Receipt,
   Settings,
   X,
   Building2,
-  CalendarDays,
   UserCog,
+  Users,
 } from "lucide-react";
 
 interface SidebarProps {
@@ -89,14 +86,9 @@ export function Sidebar({
       title: "Manajemen Presensi",
       items: [
         {
-          name: "Presensi Siswa",
-          href: "/admin/presensi/siswa",
-          icon: UserCheck,
-        },
-        {
           name: "Presensi Tentor",
           href: "/admin/presensi/tutor",
-          icon: UserX,
+          icon: UserCheck,
         },
         {
           name: "Riwayat & Rekap",
@@ -114,21 +106,6 @@ export function Sidebar({
           icon: GraduationCap,
         },
         {
-          name: "Data Siswa",
-          href: "/admin/pengguna/siswa",
-          icon: Users,
-        },
-        {
-          name: "Jadwal Siswa",
-          href: "/admin/pengguna/jadwal-siswa",
-          icon: CalendarDays,
-        },
-        {
-          name: "Data Orang Tua",
-          href: "/admin/pengguna/orang-tua",
-          icon: HeartHandshake,
-        },
-        {
           name: "Data Cabang",
           href: "/admin/cabang",
           icon: Building2,
@@ -144,7 +121,7 @@ export function Sidebar({
           icon: FileSpreadsheet,
         },
         {
-          name: "Laporan Honor & SPP",
+          name: "Laporan Honor",
           href: "/admin/laporan/keuangan",
           icon: Receipt,
         },
@@ -239,7 +216,9 @@ export function Sidebar({
         {menuGroups.map((group, groupIdx) => {
           const hasActiveItem = group.items.some((item) => pathname === item.href);
           const isGroupOpen = openGroups[groupIdx] ?? false;
-          const shouldShowItems = mobileOpen || (!collapsed && isGroupOpen) || (collapsed && hasActiveItem);
+          const shouldShowItems =
+            ((mobileOpen || !collapsed) && isGroupOpen) ||
+            (!mobileOpen && collapsed && hasActiveItem);
 
           return (
             <div key={groupIdx} className="space-y-1">

@@ -4,12 +4,12 @@
 
 :root {
   --background: #f8fafc;
-  --foreground: #0f172a;
+  --foreground: #1e293b;
 }
 
 .dark {
-  --background: #020617;
-  --foreground: #f8fafc;
+  --background: #0f172a;
+  --foreground: #f1f5f9;
 }
 
 body {

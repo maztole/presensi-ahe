@@ -1,4 +1,4 @@
-// Prisma Schema untuk E-Presensi Tempat Les / Bimbel
+// Prisma Schema untuk E-Presensi Tentor - Tempat Les / Bimbel
 // Mendukung PostgreSQL (Supabase / Neon / Local) & SQLite untuk development
 
 generator client {
@@ -23,7 +23,6 @@ enum UserRole {
 enum MemberStatus {
   ACTIVE
   INACTIVE
-  GRADUATED
 }
 
 enum AttendanceStatus {
@@ -45,11 +44,6 @@ enum HonorStatus {
   PENDING
 }
 
-enum SppStatus {
-  LUNAS
-  BELUM_LUNAS
-}
-
 // ----------------------------------------------------
 // MODEL 1: ADMIN & PENGELOLA SISTEM
 // ----------------------------------------------------
@@ -66,39 +60,7 @@ model User {
 }
 
 // ----------------------------------------------------
-// MODEL 2: DATA SISWA
-// ----------------------------------------------------
-model Student {
-  id             String       @id @default(uuid())
-  nis            String       @unique // Nomor Induk Siswa / ID Unik
-  name           String
-  gender         String?      // Laki-laki / Perempuan
-  schoolOrigin   String?      // Asal Sekolah (misal: SMAN 1, SMPN 2)
-  gradeLevel     String?      // Jenjang (SD, 7 SMP, 12 SMA, UTBK)
-  status         MemberStatus @default(ACTIVE)
-  qrCodeToken    String?      @unique // Token unik untuk generate barcode/QR presensi
-  
-  // Relasi ke Cabang / Tempat Les
-  branchId       String?
-  branch         Branch?      @relation(fields: [branchId], references: [id], onDelete: SetNull)
-
-  // Data Orang Tua / Wali
-  parentName     String?      // Nama Orang Tua / Wali
-  parentPhone    String?      // No WhatsApp Orang Tua (untuk notifikasi kehadiran)
-
-  // Relasi Presensi & Jadwal Personal Siswa
-  attendances    Attendance[]
-  schedules      StudentSchedule[]
-  sppPayments    SppPayment[]
-
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
-
-  @@map("students")
-}
-
-// ----------------------------------------------------
-// MODEL BARU: DATA TEMPAT / CABANG LES
+// MODEL: DATA TEMPAT / CABANG LES
 // ----------------------------------------------------
 model Branch {
   id        String    @id @default(uuid())
@@ -108,9 +70,6 @@ model Branch {
   phone     String?   // No Telp / WhatsApp Cabang
   isActive  Boolean   @default(true)
 
-  students         Student[]
-  schedules        StudentSchedule[]
-  attendances      Attendance[]
   tutorAttendances TutorAttendance[]
 
   createdAt DateTime  @default(now())
@@ -120,36 +79,7 @@ model Branch {
 }
 
 // ----------------------------------------------------
-// MODEL: JADWAL SISWA (PER INDIVIDU SISWA - HARI FLEKSIBEL & TENTOR KONEK DATABASE)
-// ----------------------------------------------------
-model StudentSchedule {
-  id          String   @id @default(uuid())
-  studentId   String
-  student     Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  
-  branchId    String
-  branch      Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
-
-  // Hari Belajar Seminggu (bebas dipiih hari apa saja)
-  days        String   // Misal: "Senin, Rabu, Jumat"
-  startTime   String   // Misal: "16:00"
-  endTime     String   // Misal: "17:30"
-  
-  // Relasi ke Tabel Tentor
-  tutorId     String?
-  tutor       Tutor?   @relation(fields: [tutorId], references: [id], onDelete: SetNull)
-  tentorName  String?  // Nama fallback / tentor name
-
-  isActive    Boolean  @default(true)
-
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  @@map("student_schedules")
-}
-
-// ----------------------------------------------------
-// MODEL 3: DATA TENTOR / PENGAJAR
+// MODEL 2: DATA TENTOR / PENGAJAR
 // ----------------------------------------------------
 model Tutor {
   id                 String            @id @default(uuid())
@@ -164,9 +94,7 @@ model Tutor {
 
   // Relasi Presensi Tentor
   attendances        TutorAttendance[]
-  studentAttendances Attendance[]
   honorPayments      HonorPayment[]
-  schedules          StudentSchedule[]
 
   createdAt          DateTime          @default(now())
   updatedAt          DateTime          @updatedAt
@@ -175,37 +103,7 @@ model Tutor {
 }
 
 // ----------------------------------------------------
-// MODEL 4: LOG PRESENSI SISWA
-// ----------------------------------------------------
-model Attendance {
-  id          String           @id @default(uuid())
-  studentId   String
-  student     Student          @relation(fields: [studentId], references: [id], onDelete: Cascade)
-
-  branchId    String?
-  branch      Branch?          @relation(fields: [branchId], references: [id], onDelete: SetNull)
-
-  tutorId     String?
-  tutor       Tutor?           @relation(fields: [tutorId], references: [id], onDelete: SetNull)
-  
-  date        DateTime         @db.Date // Tanggal presensi (YYYY-MM-DD)
-  timeIn      DateTime         @default(now()) // Waktu check-in tepatnya
-  status      AttendanceStatus @default(HADIR)
-  
-  sessionInfo String?          // Keterangan sesi (misal: "Kelas 12 SMA Matematika")
-  materi      String?            // Materi/topik pelajaran
-  notes       String?          // Alasan izin/sakit/keterangan lain
-  recordedBy  String?          // Nama admin/sistem yang mencatat (fallback)
-
-  createdAt   DateTime         @default(now())
-  updatedAt   DateTime         @updatedAt
-
-  @@index([studentId, date])
-  @@map("attendances")
-}
-
-// ----------------------------------------------------
-// MODEL 5: LOG PRESENSI TENTOR / PENGAJAR
+// MODEL 3: LOG PRESENSI TENTOR / PENGAJAR
 // ----------------------------------------------------
 model TutorAttendance {
   id            String           @id @default(uuid())
@@ -234,7 +132,7 @@ model TutorAttendance {
 }
 
 // ----------------------------------------------------
-// MODEL 6: STATUS PEMBAYARAN HONOR TENTOR (per bulan)
+// MODEL 4: STATUS PEMBAYARAN HONOR TENTOR (per bulan)
 // ----------------------------------------------------
 model HonorPayment {
   id        String      @id @default(uuid())
@@ -252,25 +150,7 @@ model HonorPayment {
 }
 
 // ----------------------------------------------------
-// MODEL 7: STATUS PEMBAYARAN SPP SISWA (per bulan)
-// ----------------------------------------------------
-model SppPayment {
-  id        String    @id @default(uuid())
-  studentId String
-  student   Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  month     String    // Format: "YYYY-MM" misal "2026-09"
-  status    SppStatus @default(BELUM_LUNAS)
-  paidAt    DateTime?
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-
-  @@unique([studentId, month])
-  @@index([month])
-  @@map("spp_payments")
-}
-
-// ----------------------------------------------------
-// MODEL 8: KONFIGURASI HONOR PER JENJANG (dapat diedit admin)
+// MODEL 5: KONFIGURASI HONOR PER JENJANG (dapat diedit admin)
 // ----------------------------------------------------
 model HonorRateConfig {
   id        String   @id @default(uuid())
@@ -285,26 +165,11 @@ model HonorRateConfig {
 }
 
 // ----------------------------------------------------
-// MODEL 9: KONFIGURASI SPP PER JENJANG (dapat diedit admin)
-// ----------------------------------------------------
-model SppRateConfig {
-  id        String   @id @default(uuid())
-  gradeLevel String   // Contoh: "SD", "SMP", "SMA", "UTBK"
-  rate      Int      // Nominal SPP per bulan (Rp)
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@unique([gradeLevel])
-  @@map("spp_rate_configs")
-}
-
-// ----------------------------------------------------
-// MODEL 10: PENGATURAN CMS TEMPAT LES & BRANDING
+// MODEL 6: PENGATURAN CMS TEMPAT LES & BRANDING
 // ----------------------------------------------------
 
 // ----------------------------------------------------
-// MODEL 11: NOTIFIKASI SISTEM (HAPUS / RETENSI OTOMATIS)
+// MODEL 7: NOTIFIKASI SISTEM (HAPUS / RETENSI OTOMATIS)
 // ----------------------------------------------------
 model Notification {
   id          String   @id @default(uuid())

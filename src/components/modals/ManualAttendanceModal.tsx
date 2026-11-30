@@ -1,406 +1,311 @@
-"use client";
+﻿"use client";
 
 import React, { useState, useEffect } from "react";
-import { X, Check, Clock, UserCheck } from "lucide-react";
+import { X, Check, Clock, GraduationCap, Loader2 } from "lucide-react";
 import { useThemeCMS } from "@/context/ThemeContext";
-
-interface StudentOption {
-  id: string;
-  name: string;
-  nis: string;
-  gradeLevel?: string;
-  branchId?: string;
-  branch?: {
-    id?: string;
-    name: string;
-  };
-}
-
-export interface AttendanceDataToEdit {
-  id: string;
-  studentId?: string;
-  studentName: string;
-  date: string;
-  startTime?: string;
-  endTime?: string;
-  sessionInfo?: string;
-  status: "HADIR" | "TIDAK_HADIR";
-  materi?: string;
-  notes?: string;
-  tentorName?: string;
-}
 
 interface ManualAttendanceModalProps {
   isOpen: boolean;
-  initialData?: AttendanceDataToEdit | null;
   onClose: () => void;
   onSave?: (data: any) => void;
 }
 
 export function ManualAttendanceModal({
   isOpen,
-  initialData,
   onClose,
   onSave,
 }: ManualAttendanceModalProps) {
   const { themeColors } = useThemeCMS();
-  const [students, setStudents] = useState<StudentOption[]>([]);
   const [tutors, setTutors] = useState<any[]>([]);
-  const [studentNameInput, setStudentNameInput] = useState("");
-  const [selectedStudentId, setSelectedStudentId] = useState("");
-  const [tentorNameInput, setTentorNameInput] = useState("");
-  const [startTime, setStartTime] = useState("15:30");
-  const [endTime, setEndTime] = useState("17:00");
+  const [branches, setBranches] = useState<any[]>([]);
+  const [selectedTutorId, setSelectedTutorId] = useState("");
+  const [selectedBranchId, setSelectedBranchId] = useState("");
+  const [gradeLevel, setGradeLevel] = useState("SMA");
+  const [startTime, setStartTime] = useState("16:00");
+  const [endTime, setEndTime] = useState("17:30");
   const [status, setStatus] = useState<"HADIR" | "TIDAK_HADIR">("HADIR");
-  const [materi, setMateri] = useState("");
+  const [sessionTopic, setSessionTopic] = useState("");
   const [notes, setNotes] = useState("");
   const [attendanceDate, setAttendanceDate] = useState(
     new Date().toISOString().split("T")[0]
   );
   const [isSuccess, setIsSuccess] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [loadingStudents, setLoadingStudents] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
-      fetchStudents();
-      fetchTutors();
-
-      if (initialData) {
-        setStudentNameInput(initialData.studentName || "");
-        setSelectedStudentId(initialData.studentId || "");
-        setAttendanceDate(initialData.date || new Date().toISOString().split("T")[0]);
-        setStatus(initialData.status || "HADIR");
-        setMateri(initialData.materi === "-" ? "" : initialData.materi || "");
-        setNotes(initialData.notes === "-" ? "" : initialData.notes || "");
-        setTentorNameInput(initialData.tentorName === "-" ? "" : initialData.tentorName || "");
-
-        if (initialData.sessionInfo && initialData.sessionInfo.includes("-")) {
-          const parts = initialData.sessionInfo.split("-").map((s) => s.trim());
-          if (parts[0]) setStartTime(parts[0]);
-          if (parts[1]) setEndTime(parts[1]);
-        } else {
-          setStartTime(initialData.startTime || "15:30");
-          setEndTime(initialData.endTime || "17:00");
-        }
-      } else {
-        setStudentNameInput("");
-        setSelectedStudentId("");
-        setNotes("");
-        setStatus("HADIR");
-        setAttendanceDate(new Date().toISOString().split("T")[0]);
-
-        const now = new Date();
-        const currentHours = String(now.getHours()).padStart(2, "0");
-        const currentMins = String(now.getMinutes()).padStart(2, "0");
-        setStartTime(`${currentHours}:${currentMins}`);
-
-        const endH = String((now.getHours() + 1) % 24).padStart(2, "0");
-        const endM = String((now.getMinutes() + 30) % 60).padStart(2, "0");
-        setEndTime(`${endH}:${endM}`);
-      }
+      setLoading(true);
+      Promise.all([
+        fetch("/api/tutors").then((r) => r.json()),
+        fetch("/api/branches").then((r) => r.json()),
+      ])
+        .then(([tutData, brData]) => {
+          if (tutData.success && Array.isArray(tutData.data)) {
+            setTutors(tutData.data);
+            if (tutData.data.length > 0) setSelectedTutorId(tutData.data[0].id);
+          }
+          if (brData.success && Array.isArray(brData.data)) {
+            setBranches(brData.data);
+            if (brData.data.length > 0) setSelectedBranchId(brData.data[0].id);
+          }
+        })
+        .finally(() => setLoading(false));
     }
-  }, [isOpen, initialData]);
-
-  const fetchStudents = async () => {
-    setLoadingStudents(true);
-    try {
-      const res = await fetch("/api/students", { cache: "no-store" });
-      const data = await res.json();
-      if (data?.data && Array.isArray(data.data)) {
-        setStudents(data.data);
-      }
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setLoadingStudents(false);
-    }
-  };
-
-  const fetchTutors = async () => {
-    try {
-      const res = await fetch("/api/tutors", { cache: "no-store" });
-      const data = await res.json();
-      if (data?.data && Array.isArray(data.data)) {
-        setTutors(data.data);
-        if (data.data.length > 0 && !tentorNameInput && !initialData) {
-          setTentorNameInput(data.data[0].name);
-        }
-      }
-    } catch (e) {
-      console.error(e);
-    }
-  };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const nameToSubmit = studentNameInput.trim();
-    if (!nameToSubmit) {
-      alert("Silakan isi nama siswa!");
+    if (!selectedTutorId) {
+      alert("Pilih tentor terlebih dahulu");
       return;
     }
 
     setSubmitting(true);
     try {
-      const matchedStudent = students.find(
-        (s) => s.name.toLowerCase() === nameToSubmit.toLowerCase() || s.id === selectedStudentId
-      );
-
-      const matchedTutor = tutors.find(
-        (t) => t.name.toLowerCase() === tentorNameInput.trim().toLowerCase()
-      );
-
-      const method = initialData ? "PUT" : "POST";
-      const payload = {
-        ...(initialData ? { id: initialData.id } : {}),
-        studentId: matchedStudent?.id || null,
-        studentName: nameToSubmit,
-        branchId: matchedStudent?.branchId || null,
-        tutorId: matchedTutor?.id || null,
-        date: attendanceDate,
-        startTime,
-        endTime,
-        sessionInfo: `${startTime} - ${endTime}`,
-        status,
-        materi: materi || null,
-        notes,
-        tentorName: tentorNameInput || "Kak Admin",
-      };
-
-      const res = await fetch("/api/attendances", {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-
-      const resData = await res.json();
-      if (!res.ok || !resData.success) {
-        alert(resData.error || "Gagal menyimpan presensi.");
-        return;
+      const selectedTutor = tutors.find((t) => t.id === selectedTutorId);
+      const startParts = startTime.split(":").map(Number);
+      const endParts = endTime.split(":").map(Number);
+      let diffHours = 1.5;
+      if (startParts.length === 2 && endParts.length === 2) {
+        const startMins = startParts[0] * 60 + startParts[1];
+        const endMins = endParts[0] * 60 + endParts[1];
+        if (endMins > startMins) {
+          diffHours = parseFloat(((endMins - startMins) / 60).toFixed(1));
+        }
       }
 
-      setIsSuccess(true);
-      setTimeout(() => {
-        setIsSuccess(false);
-        if (onSave) {
-          onSave(resData.data);
-        }
-        onClose();
-      }, 900);
-    } catch (err: any) {
-      alert(err?.message || "Terjadi kesalahan saat menyimpan presensi.");
+      const res = await fetch("/api/tutor-attendances", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          tutorId: selectedTutorId,
+          tutorName: selectedTutor?.name,
+          branchId: selectedBranchId,
+          date: attendanceDate,
+          startTime,
+          endTime,
+          gradeLevel,
+          teachingHours: diffHours,
+          sessionTopic: sessionTopic.trim() || "Sesi Pembelajaran",
+          notes: notes.trim() || undefined,
+          status,
+        }),
+      });
+
+      const json = await res.json();
+      if (json.success) {
+        setIsSuccess(true);
+        if (onSave) onSave(json.data);
+        setTimeout(() => {
+          setIsSuccess(false);
+          onClose();
+        }, 1200);
+      } else {
+        alert(json.error || "Gagal menyimpan presensi tentor");
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Terjadi kesalahan koneksi");
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-slate-950/70 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl w-full max-w-2xl shadow-2xl overflow-hidden flex flex-col">
-        {/* Header Modal */}
-        <div className="px-7 py-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-          <div className="flex items-center gap-3.5">
-            <div className={`w-11 h-11 rounded-2xl ${themeColors.bg} text-white flex items-center justify-center shadow-md`}>
-              <UserCheck size={22} />
-            </div>
-            <div>
-              <h3 className="font-bold text-xl text-slate-800 dark:text-slate-100">
-                {initialData ? "Edit Jurnal & Presensi Siswa" : "Input Presensi Siswa Baru"}
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-                {initialData ? "Perbarui detail kehadiran dan catatan belajar siswa" : "Catat presensi kehadiran & jam belajar siswa oleh tentor"}
-              </p>
-            </div>
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 w-full max-w-lg shadow-2xl relative">
+        <button
+          onClick={onClose}
+          className="absolute top-5 right-5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+        >
+          <X size={20} />
+        </button>
+
+        <div className="flex items-center gap-2 mb-4">
+          <div className={`w-8 h-8 rounded-xl ${themeColors.bg} text-white flex items-center justify-center`}>
+            <GraduationCap size={18} />
           </div>
-          <button
-            onClick={onClose}
-            className="p-2.5 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-          >
-            <X size={22} />
-          </button>
+          <div>
+            <h3 className="font-bold text-base text-slate-800 dark:text-slate-100">
+              Input Presensi Tentor
+            </h3>
+            <p className="text-xs text-slate-500">
+              Catat kehadiran dan durasi mengajar pengajar
+            </p>
+          </div>
         </div>
 
         {isSuccess ? (
-          <div className="p-12 text-center flex flex-col items-center justify-center space-y-4">
-            <div className="w-16 h-16 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center animate-bounce">
-              <Check size={32} />
+          <div className="py-12 flex flex-col items-center justify-center text-center space-y-3">
+            <div className="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center">
+              <Check size={24} />
             </div>
-            <h4 className="font-bold text-xl text-slate-800 dark:text-slate-100">
-              {initialData ? "Presensi Berhasil Diperbarui!" : "Presensi Berhasil Dicatat!"}
-            </h4>
-            <p className="text-sm text-slate-500 dark:text-slate-400">
-              Data kehadiran siswa telah tersimpan di sistem
+            <p className="font-bold text-slate-800 dark:text-slate-100 text-sm">
+              Presensi tentor berhasil disimpan!
             </p>
           </div>
+        ) : loading ? (
+          <div className="py-12 flex items-center justify-center text-slate-400 gap-2">
+            <Loader2 className="w-5 h-5 animate-spin" />
+            <span className="text-xs">Memuat data tentor & cabang...</span>
+          </div>
         ) : (
-          <form onSubmit={handleSubmit} className="p-7 space-y-5 text-sm">
-            {/* 1. Nama Siswa */}
+          <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-2 text-sm">
-                Nama Siswa <span className="text-rose-500">*</span>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Pilih Tentor
               </label>
-              <input
-                type="text"
-                list="student-names-list"
-                value={studentNameInput}
-                onChange={(e) => {
-                  setStudentNameInput(e.target.value);
-                  const matched = students.find((s) => s.name === e.target.value);
-                  if (matched) setSelectedStudentId(matched.id);
-                }}
-                placeholder="Ketik atau pilih nama siswa..."
+              <select
+                value={selectedTutorId}
+                onChange={(e) => setSelectedTutorId(e.target.value)}
+                className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
                 required
-                className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-              <datalist id="student-names-list">
-                {students.map((st) => (
-                  <option key={st.id} value={st.name}>
-                    {st.name} {st.gradeLevel ? `(${st.gradeLevel})` : ""}
+              >
+                {tutors.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name} ({t.specialization || "Semua Mapel"})
                   </option>
                 ))}
-              </datalist>
+              </select>
             </div>
 
-            {/* 2. Tentor Pengampu & Tanggal Presensi */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-2 text-sm">
-                  Tentor Pengampu <span className="text-rose-500">*</span>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Cabang Bimbel
                 </label>
-                <input
-                  type="text"
-                  list="tutor-names-list"
-                  value={tentorNameInput}
-                  onChange={(e) => setTentorNameInput(e.target.value)}
-                  placeholder="Ketik nama tentor..."
+                <select
+                  value={selectedBranchId}
+                  onChange={(e) => setSelectedBranchId(e.target.value)}
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
                   required
-                  className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-                <datalist id="tutor-names-list">
-                  {tutors.map((t) => (
-                    <option key={t.id} value={t.name}>
-                      {t.name} {t.specialization ? `(${t.specialization})` : ""}
+                >
+                  {branches.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name}
                     </option>
                   ))}
-                </datalist>
+                </select>
               </div>
 
               <div>
-                <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-2 text-sm">
-                  Tanggal Presensi <span className="text-rose-500">*</span>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Jenjang Pembelajaran
+                </label>
+                <select
+                  value={gradeLevel}
+                  onChange={(e) => setGradeLevel(e.target.value)}
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="SD">SD</option>
+                  <option value="SMP">SMP</option>
+                  <option value="SMA">SMA</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Tanggal
                 </label>
                 <input
                   type="date"
-                  required
                   value={attendanceDate}
                   onChange={(e) => setAttendanceDate(e.target.value)}
-                  className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                  required
                 />
               </div>
-            </div>
-
-            {/* 3. Jam Masuk & Jam Selesai */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="font-semibold text-slate-700 dark:text-slate-300 mb-2 flex items-center gap-1.5 text-sm">
-                  <Clock size={15} className="text-blue-500" />
-                  <span>Jam Masuk</span> <span className="text-rose-500">*</span>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Mulai
                 </label>
                 <input
                   type="time"
-                  required
                   value={startTime}
                   onChange={(e) => setStartTime(e.target.value)}
-                  className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-mono font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                  required
                 />
               </div>
-
               <div>
-                <label className="font-semibold text-slate-700 dark:text-slate-300 mb-2 flex items-center gap-1.5 text-sm">
-                  <Clock size={15} className="text-amber-500" />
-                  <span>Jam Selesai</span> <span className="text-rose-500">*</span>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Selesai
                 </label>
                 <input
                   type="time"
-                  required
                   value={endTime}
                   onChange={(e) => setEndTime(e.target.value)}
-                  className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-mono font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                  required
                 />
               </div>
             </div>
 
-            {/* 4. Status Kehadiran */}
-            <div>
-              <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-2 text-sm">
-                Status Kehadiran
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                {[
-                  { id: "HADIR", label: "Hadir" },
-                  { id: "TIDAK_HADIR", label: "Tidak Hadir" },
-                ].map((st) => (
-                  <button
-                    key={st.id}
-                    type="button"
-                    onClick={() => setStatus(st.id as any)}
-                    className={`py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold border transition-all cursor-pointer text-center ${
-                      status === st.id
-                        ? "bg-slate-800 text-white border-slate-800 dark:bg-slate-100 dark:text-slate-900 shadow-sm"
-                        : "border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800"
-                    }`}
-                  >
-                    {st.label}
-                  </button>
-                ))}
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Topik / Materi Pembelajaran
+                </label>
+                <input
+                  type="text"
+                  placeholder="Contoh: Fisika Dinamika Gerak"
+                  value={sessionTopic}
+                  onChange={(e) => setSessionTopic(e.target.value)}
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Status Kehadiran
+                </label>
+                <select
+                  value={status}
+                  onChange={(e) => setStatus(e.target.value as any)}
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-hidden focus:ring-2 focus:ring-blue-500 font-semibold"
+                >
+                  <option value="HADIR">Hadir</option>
+                  <option value="TIDAK_HADIR">Tidak Hadir</option>
+                </select>
               </div>
             </div>
 
-            {/* 5. Materi / Topik Pelajaran */}
             <div>
-              <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-2 text-sm">
-                Materi / Topik Pelajaran
-              </label>
-              <input
-                type="text"
-                value={materi}
-                onChange={(e) => setMateri(e.target.value)}
-                placeholder="Contoh: Bab 3 Matriks & Persamaan Kuadrat"
-                className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-
-            {/* 6. Catatan */}
-            <div>
-              <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-2 text-sm">
-                Catatan Jurnal Belajar
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Catatan (Opsional)
               </label>
               <textarea
-                rows={3}
+                rows={2}
+                placeholder="Catatan tambahan atau alasan izin..."
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="Contoh: Aktif bertanya dan menyelesaikan soal latihan dengan baik..."
-                className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500 leading-relaxed"
+                className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-hidden focus:ring-2 focus:ring-blue-500 resize-none"
               />
             </div>
 
-            {/* Submit Buttons */}
-            <div className="pt-3 flex items-center justify-end gap-3 border-t border-slate-100 dark:border-slate-800">
+            <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={onClose}
-                className="px-5 py-2.5 text-sm font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className={`px-6 py-2.5 rounded-xl ${themeColors.bg} ${themeColors.hover} text-white font-bold text-sm shadow-md transition-all active:scale-95 cursor-pointer`}
+                className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white ${themeColors.bg} hover:opacity-90 disabled:opacity-50`}
               >
-                {submitting ? "Menyimpan..." : initialData ? "Simpan Perubahan" : "Simpan Presensi"}
+                {submitting ? (
+                  <Loader2 size={14} className="animate-spin" />
+                ) : (
+                  <Check size={14} />
+                )}
+                <span>Simpan Presensi Tentor</span>
               </button>
             </div>
           </form>

@@ -12,7 +12,6 @@ const fallbackBranches = [
     address: "Jl. Patemon Raya No. 12, Gunungpati",
     phone: "081234567810",
     isActive: true,
-    studentCount: 0,
   },
   {
     id: "cbg-2",
@@ -21,7 +20,6 @@ const fallbackBranches = [
     address: "Jl. Nongkosawit No. 45, Gunungpati",
     phone: "081234567820",
     isActive: true,
-    studentCount: 4,
   },
   {
     id: "cbg-3",
@@ -30,7 +28,6 @@ const fallbackBranches = [
     address: "Jl. Raya Ngijo No. 8, Gunungpati",
     phone: "081234567830",
     isActive: true,
-    studentCount: 0,
   },
   {
     id: "cbg-4",
@@ -39,7 +36,6 @@ const fallbackBranches = [
     address: "Jl. Banjarejo Asri No. 19, Gunungpati",
     phone: "081234567840",
     isActive: true,
-    studentCount: 0,
   },
   {
     id: "cbg-5",
@@ -48,7 +44,6 @@ const fallbackBranches = [
     address: "Jl. Kaligetas Indah No. 5, Mijen",
     phone: "081234567850",
     isActive: true,
-    studentCount: 0,
   },
 ];
 
@@ -72,7 +67,7 @@ export async function GET(req: Request) {
         where: Object.keys(where).length > 0 ? where : undefined,
         include: {
           _count: {
-            select: { students: true },
+            select: { tutorAttendances: true },
           },
         },
         orderBy: { code: "asc" },
@@ -97,7 +92,7 @@ export async function GET(req: Request) {
 
     const formatted = branches.map((b) => ({
       ...b,
-      studentCount: b._count?.students ?? 0,
+      tutorAttendanceCount: b._count?.tutorAttendances ?? 0,
     }));
 
     return NextResponse.json({ success: true, data: formatted });
