@@ -16,12 +16,50 @@ function isLocalDatabaseUrl(connectionString: string): boolean {
   );
 }
 
+function resolveConnectionString(): string {
+  const primary = process.env.DATABASE_URL?.trim();
+  const pooled =
+    process.env.DATABASE_URL_POOLED?.trim() ||
+    process.env.POSTGRES_URL?.trim();
+
+  let selected = primary || pooled;
+  if (!selected) {
+    throw new Error("DATABASE_URL is required to connect Prisma to PostgreSQL.");
+  }
+
+  // On Vercel serverless, Supabase direct hosts (IPv6-only) and Accelerate URLs cannot be used directly by pg Pool.
+  if (
+    pooled &&
+    (selected.startsWith("prisma+postgres://") ||
+      /db\.[a-z0-9]+\.supabase\.co/i.test(selected))
+  ) {
+    selected = pooled;
+  }
+
+  return selected;
+}
+
+function stripConflictingSslMode(connectionString: string): string {
+  try {
+    const url = new URL(connectionString);
+    const sslMode = url.searchParams.get("sslmode");
+    // pg-connection-string overwrites poolConfig.ssl when sslmode=prefer/require/verify-ca is in the URL.
+    if (sslMode && sslMode !== "disable") {
+      url.searchParams.delete("sslmode");
+    }
+    return url.toString();
+  } catch {
+    return connectionString;
+  }
+}
+
 function getPool(): Pool {
   if (!globalForPrisma.pgPool) {
-    const connectionString = process.env.DATABASE_URL;
-    if (!connectionString) {
-      throw new Error("DATABASE_URL is required to connect Prisma to PostgreSQL.");
-    }
+    const rawConnectionString = resolveConnectionString();
+    const isLocal = isLocalDatabaseUrl(rawConnectionString);
+    const connectionString = isLocal
+      ? rawConnectionString
+      : stripConflictingSslMode(rawConnectionString);
 
     const poolConfig: PoolConfig = {
       connectionString,
@@ -31,7 +69,7 @@ function getPool(): Pool {
     };
 
     // Cloud PostgreSQL providers (Supabase, Neon, etc.) require SSL on serverless runtimes.
-    if (!isLocalDatabaseUrl(connectionString)) {
+    if (!isLocal) {
       poolConfig.ssl = { rejectUnauthorized: false };
     }
 
