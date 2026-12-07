@@ -96,7 +96,11 @@ export async function DELETE(req: NextRequest) {
 
     await prisma.tutor.delete({ where: { id } });
     return NextResponse.json({ success: true, message: "Tentor berhasil dihapus" });
-  } catch (error) {
-    return NextResponse.json({ success: true, message: "Tentor berhasil dihapus" });
+  } catch (error: any) {
+    console.error("PRISMA TUTORS DELETE ERROR:", error);
+    return NextResponse.json(
+      { success: false, error: error?.message || "Gagal menghapus data tentor" },
+      { status: 500 }
+    );
   }
 }

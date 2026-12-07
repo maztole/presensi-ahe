@@ -5,35 +5,26 @@ export async function GET() {
   try {
     const now = new Date();
 
-    // 1. Delete notifications older than 7 days (auto-cleanup)
-    try {
-      await prisma.notification.deleteMany({
-        where: {
-          expiresAt: {
-            lt: now,
-          },
+    // 1. Delete expired notifications (auto-cleanup)
+    await prisma.notification.deleteMany({
+      where: {
+        expiresAt: {
+          lt: now,
         },
-      });
-    } catch {
-      // ignore if DB table doesn't exist yet or offline
-    }
+      },
+    });
 
     // 2. Fetch non-expired notifications
-    let notifications: Awaited<ReturnType<typeof prisma.notification.findMany>> = [];
-    try {
-      notifications = await prisma.notification.findMany({
-        where: {
-          expiresAt: {
-            gte: now,
-          },
+    const notifications = await prisma.notification.findMany({
+      where: {
+        expiresAt: {
+          gte: now,
         },
-        orderBy: {
-          createdAt: "desc",
-        },
-      });
-    } catch {
-      notifications = [];
-    }
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+    });
 
     return NextResponse.json({
       success: true,
@@ -53,29 +44,21 @@ export async function PATCH(req: NextRequest) {
     const body = await req.json();
 
     if (body.action === "markAllRead") {
-      try {
-        await prisma.notification.updateMany({
-          data: { isRead: true },
-        });
-      } catch {
-        // DB fallback
-      }
+      await prisma.notification.updateMany({
+        data: { isRead: true },
+      });
       return NextResponse.json({ success: true, message: "Semua dibaca" });
     }
 
     if (body.id) {
-      try {
-        const current = await prisma.notification.findUnique({
+      const current = await prisma.notification.findUnique({
+        where: { id: body.id },
+      });
+      if (current) {
+        await prisma.notification.update({
           where: { id: body.id },
+          data: { isRead: !current.isRead },
         });
-        if (current) {
-          await prisma.notification.update({
-            where: { id: body.id },
-            data: { isRead: !current.isRead },
-          });
-        }
-      } catch {
-        // DB fallback
       }
       return NextResponse.json({ success: true });
     }
@@ -89,11 +72,7 @@ export async function PATCH(req: NextRequest) {
 
 export async function DELETE() {
   try {
-    try {
-      await prisma.notification.deleteMany();
-    } catch {
-      // ignore
-    }
+    await prisma.notification.deleteMany();
     return NextResponse.json({ success: true });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Gagal menghapus notifikasi";

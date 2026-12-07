@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useState, useEffect } from "react";
 import { StatCard } from "@/components/dashboard/StatCard";
@@ -25,9 +25,11 @@ export default function AdminDashboardPage() {
   const [todaySessionCount, setTodaySessionCount] = useState<number | null>(null);
   const [tutorCount, setTutorCount] = useState<number | null>(null);
   const [branchCount, setBranchCount] = useState<number | null>(null);
-  const [attendanceRate, setAttendanceRate] = useState<string>("100%");
+  const [attendanceRate, setAttendanceRate] = useState<string>("0%");
+  const [dbError, setDbError] = useState<string | null>(null);
 
   const loadDashboardMetrics = async () => {
+    setDbError(null);
     try {
       const [resTutors, resBranches, resAttendances] = await Promise.all([
         fetch("/api/tutors", { cache: "no-store" }).then((r) => r.json()).catch(() => null),
@@ -35,15 +37,34 @@ export default function AdminDashboardPage() {
         fetch("/api/tutor-attendances", { cache: "no-store" }).then((r) => r.json()).catch(() => null),
       ]);
 
-      if (resTutors?.data && Array.isArray(resTutors.data)) {
-        setTutorCount(resTutors.data.length);
+      const firstError =
+        (!resTutors?.success && resTutors?.error) ||
+        (!resBranches?.success && resBranches?.error) ||
+        (!resAttendances?.success && resAttendances?.error) ||
+        null;
+      if (firstError) {
+        setDbError(firstError);
       }
 
-      if (resBranches?.data && Array.isArray(resBranches.data)) {
-        setBranchCount(resBranches.data.length);
+      if (resTutors?.success && Array.isArray(resTutors.data)) {
+        const activeCount = resTutors.data.filter(
+          (t: any) => t.status !== "INACTIVE"
+        ).length;
+        setTutorCount(activeCount);
+      } else {
+        setTutorCount(0);
       }
 
-      if (resAttendances?.data && Array.isArray(resAttendances.data)) {
+      if (resBranches?.success && Array.isArray(resBranches.data)) {
+        const activeBranches = resBranches.data.filter(
+          (b: any) => b.isActive !== false
+        ).length;
+        setBranchCount(activeBranches);
+      } else {
+        setBranchCount(0);
+      }
+
+      if (resAttendances?.success && Array.isArray(resAttendances.data)) {
         const today = new Date().toISOString().split("T")[0];
         const todayAtts = resAttendances.data.filter((a: any) => {
           const attDate = a.date ? new Date(a.date).toISOString().split("T")[0] : "";
@@ -55,10 +76,20 @@ export default function AdminDashboardPage() {
           const hadirCount = resAttendances.data.filter((a: any) => a.status === "HADIR").length;
           const rate = Math.round((hadirCount / resAttendances.data.length) * 100);
           setAttendanceRate(`${rate}%`);
+        } else {
+          setAttendanceRate("0%");
         }
+      } else {
+        setTodaySessionCount(0);
+        setAttendanceRate("0%");
       }
     } catch (e) {
       console.error("Gagal memuat metrik dashboard:", e);
+      setDbError("Gagal terhubung ke server database.");
+      setTutorCount(0);
+      setBranchCount(0);
+      setTodaySessionCount(0);
+      setAttendanceRate("0%");
     }
   };
 
@@ -68,6 +99,11 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="space-y-6">
+      {dbError && (
+        <div className="p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-xs text-rose-700 dark:text-rose-300 font-medium">
+          Koneksi database bermasalah: {dbError}
+        </div>
+      )}
       {/* Metrik Utama (Overview Cards) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard

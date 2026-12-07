@@ -63,7 +63,7 @@ export function Header({
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const notifRef = useRef<HTMLDivElement>(null);
 
-  const [user, setUser] = useState({ name: "Admin Utama", email: "admin@lesku.id" });
+  const [user, setUser] = useState({ name: "Admin", email: "" });
 
   const handleLogout = () => {
     if (confirm("Apakah Anda yakin ingin keluar dari akun ini?")) {
@@ -78,8 +78,8 @@ export function Header({
       if (storedUser) {
         const parsedUser = JSON.parse(storedUser);
         setUser({
-          name: parsedUser?.name || "Admin Utama",
-          email: parsedUser?.email || "admin@lesku.id",
+          name: parsedUser?.name || "Admin",
+          email: parsedUser?.email || "",
         });
       }
     } catch {

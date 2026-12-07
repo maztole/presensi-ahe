@@ -103,8 +103,12 @@ export async function GET(req: NextRequest) {
     const formatted = Array.from(uniqueMap.values());
 
     return NextResponse.json({ success: true, data: formatted });
-  } catch (error) {
-    return NextResponse.json({ success: true, data: [] });
+  } catch (error: any) {
+    console.error("PRISMA TUTOR ATTENDANCES GET ERROR:", error);
+    return NextResponse.json(
+      { success: false, data: [], error: error?.message || "Gagal mengambil data presensi tentor" },
+      { status: 500 }
+    );
   }
 }
 
@@ -123,14 +127,10 @@ export async function POST(req: NextRequest) {
     }
 
     if (!targetTutorId) {
-      const newTut = await prisma.tutor.create({
-        data: {
-          nip: `TUT-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-          name: tutorName || "Tentor Baru",
-          phone: "081234567890",
-        },
-      });
-      targetTutorId = newTut.id;
+      return NextResponse.json(
+        { success: false, error: "Data tentor tidak ditemukan di database." },
+        { status: 400 }
+      );
     }
 
     // Resolve branchId: if not passed, find first branch or default

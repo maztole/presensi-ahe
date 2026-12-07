@@ -1,14 +1,8 @@
-﻿import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
-
-const DEFAULT_HONOR_RATES: Record<string, number> = {
-  SD: 18000,
-  SMP: 20000,
-  SMA: 22000,
-};
 
 export async function GET() {
   try {
@@ -16,7 +10,7 @@ export async function GET() {
       orderBy: { gradeLevel: "asc" },
     });
 
-    const honorRates = { ...DEFAULT_HONOR_RATES };
+    const honorRates: Record<string, number> = {};
     honorConfigs.forEach((c) => {
       honorRates[c.gradeLevel] = c.rate;
     });
@@ -25,11 +19,11 @@ export async function GET() {
       { success: true, data: { honorRates } },
       { headers: { "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate" } }
     );
-  } catch (error) {
+  } catch (error: any) {
     console.error("Fetch financial rates error:", error);
     return NextResponse.json(
-      { success: true, data: { honorRates: DEFAULT_HONOR_RATES } },
-      { headers: { "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate" } }
+      { success: false, error: error?.message || "Gagal mengambil tarif honor dari database" },
+      { status: 500, headers: { "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate" } }
     );
   }
 }

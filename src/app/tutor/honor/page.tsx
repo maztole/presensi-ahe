@@ -39,6 +39,7 @@ export default function TutorHonorPage() {
   const [totalSessions, setTotalSessions] = useState(0);
   const [totalHours, setTotalHours] = useState(0);
   const [totalHonorAmount, setTotalHonorAmount] = useState(0);
+  const [honorRates, setHonorRates] = useState<Record<string, number>>({});
 
   useEffect(() => {
     try {
@@ -65,11 +66,22 @@ export default function TutorHonorPage() {
           queryParams.set("tutorName", currentTutorName);
         }
 
-        const res = await fetch(
-          `/api/tutor-attendances?${queryParams.toString()}`,
-          { cache: "no-store" }
-        );
-        const data = await res.json();
+        const [res, resRates] = await Promise.all([
+          fetch(`/api/tutor-attendances?${queryParams.toString()}`, {
+            cache: "no-store",
+          }),
+          fetch("/api/financial-rates", { cache: "no-store" }),
+        ]);
+        const [data, ratesData] = await Promise.all([
+          res.json(),
+          resRates.json().catch(() => null),
+        ]);
+
+        const rateMap: { [key: string]: number } =
+          ratesData?.success && ratesData?.data?.honorRates
+            ? ratesData.data.honorRates
+            : {};
+        setHonorRates(rateMap);
 
         if (data.success && Array.isArray(data.data)) {
           let list = data.data;
@@ -85,20 +97,13 @@ export default function TutorHonorPage() {
             list = [];
           }
 
-          // Dynamic rate config fallback
-          const rateMap: { [key: string]: number } = {
-            SD: 18000,
-            SMP: 20000,
-            SMA: 22000,
-          };
-
           let calculatedSessions = 0;
           let calculatedHours = 0;
           let calculatedHonor = 0;
 
           const mapped: HonorRecord[] = list.map((item: any) => {
             const grade = item.gradeLevel || "SMA";
-            const rate = rateMap[grade] || 20000;
+            const rate = rateMap[grade] ?? 0;
             const hours = item.teachingHours || 1;
             const itemTotal = rate * hours;
 
@@ -225,7 +230,11 @@ export default function TutorHonorPage() {
             Rincian Sesi Mengajar Bulan {selectedMonth}
           </h3>
           <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-            Tarif: SD (Rp 18k), SMP (Rp 20k), SMA (Rp 22k)
+            {Object.keys(honorRates).length > 0
+              ? `Tarif: ${Object.entries(honorRates)
+                  .map(([lvl, r]) => `${lvl} (Rp ${Number(r).toLocaleString("id-ID")})`)
+                  .join(", ")}`
+              : "Tarif mengikuti konfigurasi database"}
           </span>
         </div>
 

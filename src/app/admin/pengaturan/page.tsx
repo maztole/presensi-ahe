@@ -23,8 +23,8 @@ export default function SystemSettingsPage() {
   const [activeTab, setActiveTab] = useState<"ACCOUNT" | "RATES" | "WHATSAPP">("ACCOUNT");
 
   // Admin Account State
-  const [adminName, setAdminName] = useState("Admin E-Presensi");
-  const [adminEmail, setAdminEmail] = useState("admin@bimbel.id");
+  const [adminName, setAdminName] = useState("");
+  const [adminEmail, setAdminEmail] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -34,18 +34,10 @@ export default function SystemSettingsPage() {
     `Halo Bapak/Ibu {nama_ortu}, menginformasikan bahwa {nama_siswa} pada tanggal {tanggal} pukul {jam} telah melakukan presensi di {nama_bimbel} dengan status: *{status}*. Terima kasih.`
   );
 
-  // Financial Rates State (using string/number for smooth input typing)
-  const [honorRates, setHonorRates] = useState<{ [key: string]: number | string }>({
-    SD: 18000,
-    SMP: 20000,
-    SMA: 22000,
-  });
+  // Financial Rates State (loaded from database)
+  const [honorRates, setHonorRates] = useState<{ [key: string]: number | string }>({});
 
-  const [sppRates, setSppRates] = useState<{ [key: string]: number | string }>({
-    SD: 350000,
-    SMP: 450000,
-    SMA: 550000,
-  });
+  const [sppRates, setSppRates] = useState<{ [key: string]: number | string }>({});
 
   // Status & Feedback States
   const [isSaved, setIsSaved] = useState(false);
@@ -62,12 +54,20 @@ export default function SystemSettingsPage() {
     if (savedTemplate) {
       setWaTemplate(savedTemplate);
     }
+    try {
+      const sessRaw = localStorage.getItem("user_session");
+      if (sessRaw) {
+        const sess = JSON.parse(sessRaw);
+        if (sess?.email) setAdminEmail(sess.email);
+        if (sess?.name) setAdminName(sess.name);
+      }
+    } catch {}
     const savedAdmin = localStorage.getItem("epresensi_admin_profile");
     if (savedAdmin) {
       try {
         const parsed = JSON.parse(savedAdmin);
-        if (parsed.email) setAdminEmail(parsed.email);
-        if (parsed.name) setAdminName(parsed.name);
+        if (parsed.email) setAdminEmail((prev) => prev || parsed.email);
+        if (parsed.name) setAdminName((prev) => prev || parsed.name);
       } catch (e) {}
     }
 

@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useState, useEffect, useCallback } from "react";
 import { useThemeCMS } from "@/context/ThemeContext";
@@ -29,12 +29,6 @@ interface AttendanceRecord {
   notes?: string;
 }
 
-const DEFAULT_RATES: Record<string, number> = {
-  SD: 18000,
-  SMP: 20000,
-  SMA: 22000,
-};
-
 export default function TutorDashboardPage() {
   const { themeColors } = useThemeCMS();
   const [tutorUser, setTutorUser] = useState<any>(null);
@@ -42,7 +36,7 @@ export default function TutorDashboardPage() {
 
   // States
   const [attendances, setAttendances] = useState<AttendanceRecord[]>([]);
-  const [rates, setRates] = useState<Record<string, number>>(DEFAULT_RATES);
+  const [rates, setRates] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
   const [isAttendanceModalOpen, setIsAttendanceModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -141,7 +135,7 @@ export default function TutorDashboardPage() {
   );
   const todayTotalHonor = todaySessions.reduce((sum, a) => {
     const grade = a.gradeLevel || "SMA";
-    const r = rates[grade] || 20000;
+    const r = rates[grade] ?? 0;
     const h = a.teachingHours || 1;
     return sum + r * h;
   }, 0);
@@ -216,7 +210,7 @@ export default function TutorDashboardPage() {
             <div className="space-y-2.5">
               {todaySessions.map((s, idx) => {
                 const grade = s.gradeLevel || "SMA";
-                const rate = rates[grade] || 20000;
+                const rate = rates[grade] ?? 0;
                 const honor = rate * (s.teachingHours || 1);
 
                 return (

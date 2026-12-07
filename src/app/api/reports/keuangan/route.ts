@@ -5,24 +5,13 @@ import { dedupeAttendances } from "@/lib/attendance-dedupe";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-// Default rates fallback if DB not configured
-const DEFAULT_HONOR_RATE: Record<string, number> = {
-  SD: 18000,
-  SMP: 20000,
-  SMA: 22000,
-};
-
 async function getHonorRates(): Promise<Record<string, number>> {
-  try {
-    const configs = await prisma.honorRateConfig.findMany();
-    const map = { ...DEFAULT_HONOR_RATE };
-    configs.forEach((c) => {
-      map[c.gradeLevel] = c.rate;
-    });
-    return map;
-  } catch {
-    return DEFAULT_HONOR_RATE;
-  }
+  const configs = await prisma.honorRateConfig.findMany();
+  const map: Record<string, number> = {};
+  configs.forEach((c) => {
+    map[c.gradeLevel] = c.rate;
+  });
+  return map;
 }
 
 export async function GET(req: NextRequest) {
@@ -94,9 +83,9 @@ export async function GET(req: NextRequest) {
       else m.sma++; // SMA / UTBK / default
     }
 
-    const rateSD = honorRates.SD ?? DEFAULT_HONOR_RATE.SD;
-    const rateSMP = honorRates.SMP ?? DEFAULT_HONOR_RATE.SMP;
-    const rateSMA = honorRates.SMA ?? DEFAULT_HONOR_RATE.SMA;
+    const rateSD = honorRates.SD ?? 0;
+    const rateSMP = honorRates.SMP ?? 0;
+    const rateSMA = honorRates.SMA ?? 0;
 
     const result = tutors.map((t) => {
       const m = tutorSessionMap[t.id] || { sd: 0, smp: 0, sma: 0, total: 0 };
@@ -122,7 +111,10 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ success: true, data: result });
   } catch (error) {
     console.error("Report keuangan error:", error);
-    return NextResponse.json({ success: false, data: [], error: String(error) });
+    return NextResponse.json(
+      { success: false, data: [], error: String(error) },
+      { status: 500 }
+    );
   }
 }
 

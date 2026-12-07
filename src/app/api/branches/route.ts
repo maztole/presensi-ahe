@@ -4,91 +4,30 @@ import { prisma } from "@/lib/prisma";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-const fallbackBranches = [
-  {
-    id: "cbg-1",
-    code: "CBG-001",
-    name: "Cabang Patemon",
-    address: "Jl. Patemon Raya No. 12, Gunungpati",
-    phone: "081234567810",
-    isActive: true,
-  },
-  {
-    id: "cbg-2",
-    code: "CBG-002",
-    name: "Cabang Nongkosawit",
-    address: "Jl. Nongkosawit No. 45, Gunungpati",
-    phone: "081234567820",
-    isActive: true,
-  },
-  {
-    id: "cbg-3",
-    code: "CBG-003",
-    name: "Cabang Ngijo",
-    address: "Jl. Raya Ngijo No. 8, Gunungpati",
-    phone: "081234567830",
-    isActive: true,
-  },
-  {
-    id: "cbg-4",
-    code: "CBG-004",
-    name: "Cabang Banjarejo",
-    address: "Jl. Banjarejo Asri No. 19, Gunungpati",
-    phone: "081234567840",
-    isActive: true,
-  },
-  {
-    id: "cbg-5",
-    code: "CBG-005",
-    name: "Cabang Kaligetas",
-    address: "Jl. Kaligetas Indah No. 5, Mijen",
-    phone: "081234567850",
-    isActive: true,
-  },
-];
-
 export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
     const query = searchParams.get("query") || "";
 
-    const where: any = {};
-    if (query) {
-      where.OR = [
-        { name: { contains: query, mode: "insensitive" } },
-        { code: { contains: query, mode: "insensitive" } },
-        { address: { contains: query, mode: "insensitive" } },
-      ];
-    }
+    const where = query
+      ? {
+          OR: [
+            { name: { contains: query, mode: "insensitive" as const } },
+            { code: { contains: query, mode: "insensitive" as const } },
+            { address: { contains: query, mode: "insensitive" as const } },
+          ],
+        }
+      : undefined;
 
-    let branches: any[] = [];
-    try {
-      branches = await prisma.branch.findMany({
-        where: Object.keys(where).length > 0 ? where : undefined,
-        include: {
-          _count: {
-            select: { tutorAttendances: true },
-          },
+    const branches = await prisma.branch.findMany({
+      where,
+      include: {
+        _count: {
+          select: { tutorAttendances: true },
         },
-        orderBy: { code: "asc" },
-      });
-    } catch (dbErr) {
-      console.error("Prisma branch GET error:", dbErr);
-    }
-
-    if (!branches || branches.length === 0) {
-      let filtered = fallbackBranches;
-      if (query) {
-        const q = query.toLowerCase();
-        filtered = fallbackBranches.filter(
-          (b) =>
-            b.name.toLowerCase().includes(q) ||
-            b.code.toLowerCase().includes(q) ||
-            (b.address && b.address.toLowerCase().includes(q))
-        );
-      }
-      return NextResponse.json({ success: true, data: filtered });
-    }
+      },
+      orderBy: { code: "asc" },
+    });
 
     const formatted = branches.map((b) => ({
       ...b,
@@ -97,20 +36,11 @@ export async function GET(req: Request) {
 
     return NextResponse.json({ success: true, data: formatted });
   } catch (error: any) {
-    console.error("PRISMA BRANCHES GET ERROR, using fallback:", error);
-    let filtered = fallbackBranches;
-    const { searchParams } = new URL(req.url);
-    const query = searchParams.get("query") || "";
-    if (query) {
-      const q = query.toLowerCase();
-      filtered = fallbackBranches.filter(
-        (b) =>
-          b.name.toLowerCase().includes(q) ||
-          b.code.toLowerCase().includes(q) ||
-          (b.address && b.address.toLowerCase().includes(q))
-      );
-    }
-    return NextResponse.json({ success: true, data: filtered });
+    console.error("PRISMA BRANCHES GET ERROR:", error);
+    return NextResponse.json(
+      { success: false, data: [], error: error?.message || "Gagal mengambil data cabang" },
+      { status: 500 }
+    );
   }
 }
 
