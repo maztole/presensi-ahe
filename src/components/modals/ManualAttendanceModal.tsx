@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useState, useEffect } from "react";
 import { X, Check, Clock, GraduationCap, Loader2 } from "lucide-react";
@@ -20,6 +20,7 @@ export function ManualAttendanceModal({
   const [branches, setBranches] = useState<any[]>([]);
   const [selectedTutorId, setSelectedTutorId] = useState("");
   const [selectedBranchId, setSelectedBranchId] = useState("");
+  const [gradeLevels, setGradeLevels] = useState<string[]>(["SD", "SMP", "SMA"]);
   const [gradeLevel, setGradeLevel] = useState("SMA");
   const [startTime, setStartTime] = useState("16:00");
   const [endTime, setEndTime] = useState("17:30");
@@ -39,8 +40,9 @@ export function ManualAttendanceModal({
       Promise.all([
         fetch("/api/tutors").then((r) => r.json()),
         fetch("/api/branches").then((r) => r.json()),
+        fetch("/api/financial-rates", { cache: "no-store" }).then((r) => r.json()).catch(() => null),
       ])
-        .then(([tutData, brData]) => {
+        .then(([tutData, brData, ratesData]) => {
           if (tutData.success && Array.isArray(tutData.data)) {
             setTutors(tutData.data);
             if (tutData.data.length > 0) setSelectedTutorId(tutData.data[0].id);
@@ -48,6 +50,12 @@ export function ManualAttendanceModal({
           if (brData.success && Array.isArray(brData.data)) {
             setBranches(brData.data);
             if (brData.data.length > 0) setSelectedBranchId(brData.data[0].id);
+          }
+          if (ratesData?.success && Array.isArray(ratesData.data?.gradeLevels) && ratesData.data.gradeLevels.length > 0) {
+            setGradeLevels(ratesData.data.gradeLevels);
+            setGradeLevel((prev) =>
+              ratesData.data.gradeLevels.includes(prev) ? prev : ratesData.data.gradeLevels[0]
+            );
           }
         })
         .finally(() => setLoading(false));
@@ -200,9 +208,11 @@ export function ManualAttendanceModal({
                   onChange={(e) => setGradeLevel(e.target.value)}
                   className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
                 >
-                  <option value="SD">SD</option>
-                  <option value="SMP">SMP</option>
-                  <option value="SMA">SMA</option>
+                  {gradeLevels.map((lvl) => (
+                    <option key={lvl} value={lvl}>
+                      {lvl}
+                    </option>
+                  ))}
                 </select>
               </div>
             </div>

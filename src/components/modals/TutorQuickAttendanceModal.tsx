@@ -20,6 +20,7 @@ export function TutorQuickAttendanceModal({
   const { themeColors } = useThemeCMS();
   const [branches, setBranches] = useState<any[]>([]);
   const [selectedBranchId, setSelectedBranchId] = useState("");
+  const [gradeLevels, setGradeLevels] = useState<string[]>(["SD", "SMP", "SMA"]);
   const [gradeLevel, setGradeLevel] = useState("SMA");
   const [attendanceDate, setAttendanceDate] = useState(
     new Date().toISOString().split("T")[0]
@@ -34,14 +35,22 @@ export function TutorQuickAttendanceModal({
     if (isOpen) {
       setError(null);
       setLoading(true);
-      fetch("/api/branches")
-        .then((r) => r.json())
-        .then((res) => {
+      Promise.all([
+        fetch("/api/branches").then((r) => r.json()),
+        fetch("/api/financial-rates", { cache: "no-store" }).then((r) => r.json()).catch(() => null),
+      ])
+        .then(([res, ratesRes]) => {
           if (res.success && Array.isArray(res.data)) {
             setBranches(res.data);
             if (res.data.length > 0 && !selectedBranchId) {
               setSelectedBranchId(res.data[0].id);
             }
+          }
+          if (ratesRes?.success && Array.isArray(ratesRes.data?.gradeLevels) && ratesRes.data.gradeLevels.length > 0) {
+            setGradeLevels(ratesRes.data.gradeLevels);
+            setGradeLevel((prev) =>
+              ratesRes.data.gradeLevels.includes(prev) ? prev : ratesRes.data.gradeLevels[0]
+            );
           }
         })
         .catch((e) => console.error("Gagal load branches:", e))
@@ -168,9 +177,11 @@ export function TutorQuickAttendanceModal({
                 onChange={(e) => setGradeLevel(e.target.value)}
                 className="w-full text-sm bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-slate-800 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500 font-semibold"
               >
-                <option value="SD">SD (Sekolah Dasar)</option>
-                <option value="SMP">SMP (Menengah Pertama)</option>
-                <option value="SMA">SMA (Menengah Atas)</option>
+                {gradeLevels.map((lvl) => (
+                  <option key={lvl} value={lvl}>
+                    Jenjang {lvl}
+                  </option>
+                ))}
               </select>
             </div>
           </div>

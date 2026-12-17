@@ -73,18 +73,28 @@ export function Header({
   };
 
   useEffect(() => {
-    try {
-      const storedUser = localStorage.getItem("user_session");
-      if (storedUser) {
-        const parsedUser = JSON.parse(storedUser);
-        setUser({
-          name: parsedUser?.name || "Admin",
-          email: parsedUser?.email || "",
-        });
+    const loadUser = () => {
+      try {
+        const storedUser = localStorage.getItem("user_session");
+        if (storedUser) {
+          const parsedUser = JSON.parse(storedUser);
+          setUser({
+            name: parsedUser?.name || "Admin",
+            email: parsedUser?.email || "",
+          });
+        }
+      } catch {
+        // ignore
       }
-    } catch {
-      // ignore
-    }
+    };
+
+    loadUser();
+    window.addEventListener("user_session_updated", loadUser);
+    window.addEventListener("storage", loadUser);
+    return () => {
+      window.removeEventListener("user_session_updated", loadUser);
+      window.removeEventListener("storage", loadUser);
+    };
   }, []);
 
   useEffect(() => {

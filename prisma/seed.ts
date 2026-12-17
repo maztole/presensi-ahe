@@ -97,7 +97,7 @@ async function main() {
       id: "default-settings",
       lesName: "Presensi AHE",
       lesTagline: "Sistem Presensi Tentor AHE",
-      accentColor: "blue",
+      accentColor: "blue", 
       themeMode: "light",
       lateToleranceMinutes: 15,
     },

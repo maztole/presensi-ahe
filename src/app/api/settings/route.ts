@@ -1,0 +1,77 @@
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
+const DEFAULT_SETTINGS_ID = "default-settings";
+
+export async function GET() {
+  try {
+    let settings = await prisma.settingCMS.findUnique({
+      where: { id: DEFAULT_SETTINGS_ID },
+    });
+
+    if (!settings) {
+      settings = await prisma.settingCMS.create({
+        data: { id: DEFAULT_SETTINGS_ID },
+      });
+    }
+
+    return NextResponse.json(
+      { success: true, data: settings },
+      { headers: { "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate" } }
+    );
+  } catch (error: any) {
+    console.error("GET /api/settings error:", error);
+    return NextResponse.json(
+      { success: false, error: error?.message || "Gagal memuat pengaturan sistem" },
+      { status: 500 }
+    );
+  }
+}
+
+export async function PUT(req: NextRequest) {
+  try {
+    const body = await req.json();
+    const {
+      lesName,
+      lesTagline,
+      accentColor,
+      themeMode,
+      lateToleranceMinutes,
+      waTemplate,
+    } = body;
+
+    const updateData: Record<string, any> = {};
+    if (typeof lesName === "string") updateData.lesName = lesName.trim();
+    if (typeof lesTagline === "string") updateData.lesTagline = lesTagline.trim();
+    if (typeof accentColor === "string") updateData.accentColor = accentColor;
+    if (typeof themeMode === "string") updateData.themeMode = themeMode;
+    if (lateToleranceMinutes !== undefined) {
+      updateData.lateToleranceMinutes = Number(lateToleranceMinutes) || 15;
+    }
+    if (typeof waTemplate === "string") updateData.waTemplate = waTemplate;
+
+    const updated = await prisma.settingCMS.upsert({
+      where: { id: DEFAULT_SETTINGS_ID },
+      update: updateData,
+      create: {
+        id: DEFAULT_SETTINGS_ID,
+        ...updateData,
+      },
+    });
+
+    return NextResponse.json({
+      success: true,
+      message: "Pengaturan berhasil disimpan ke database!",
+      data: updated,
+    });
+  } catch (error: any) {
+    console.error("PUT /api/settings error:", error);
+    return NextResponse.json(
+      { success: false, error: error?.message || "Gagal menyimpan pengaturan sistem" },
+      { status: 500 }
+    );
+  }
+}

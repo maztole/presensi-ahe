@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useState, useEffect } from "react";
 import { useThemeCMS } from "@/context/ThemeContext";
@@ -48,6 +48,7 @@ export default function TutorAttendancePage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [selectedBranchId, setSelectedBranchId] = useState("");
+  const [gradeLevels, setGradeLevels] = useState<string[]>(["SD", "SMP", "SMA"]);
   const [gradeLevel, setGradeLevel] = useState("SMA");
   const [attendanceDate, setAttendanceDate] = useState(
     new Date().toISOString().split("T")[0]
@@ -66,12 +67,24 @@ export default function TutorAttendancePage() {
 
   const fetchBranches = async () => {
     try {
-      const res = await fetch("/api/branches");
-      const json = await res.json();
+      const [resBranches, resRates] = await Promise.all([
+        fetch("/api/branches"),
+        fetch("/api/financial-rates", { cache: "no-store" }).catch(() => null),
+      ]);
+      const json = await resBranches.json();
       if (json.success && Array.isArray(json.data)) {
         setBranches(json.data);
         if (json.data.length > 0 && !selectedBranchId) {
           setSelectedBranchId(json.data[0].id);
+        }
+      }
+      if (resRates) {
+        const ratesJson = await resRates.json().catch(() => null);
+        if (ratesJson?.success && Array.isArray(ratesJson.data?.gradeLevels) && ratesJson.data.gradeLevels.length > 0) {
+          setGradeLevels(ratesJson.data.gradeLevels);
+          setGradeLevel((prev) =>
+            ratesJson.data.gradeLevels.includes(prev) ? prev : ratesJson.data.gradeLevels[0]
+          );
         }
       }
     } catch (e) {
@@ -404,9 +417,11 @@ export default function TutorAttendancePage() {
                     onChange={(e) => setGradeLevel(e.target.value)}
                     className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
                   >
-                    <option value="SD">SD</option>
-                    <option value="SMP">SMP</option>
-                    <option value="SMA">SMA</option>
+                    {gradeLevels.map((lvl) => (
+                      <option key={lvl} value={lvl}>
+                        {lvl}
+                      </option>
+                    ))}
                   </select>
                 </div>
               </div>

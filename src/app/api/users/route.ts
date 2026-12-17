@@ -7,7 +7,28 @@ export const revalidate = 0;
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
+    const idFilter = searchParams.get("id");
     const roleFilter = searchParams.get("role"); // "ADMIN" | "TENTOR" | null
+
+    if (idFilter) {
+      const user = await prisma.user.findUnique({
+        where: { id: idFilter },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          role: true,
+          createdAt: true,
+        },
+      });
+      if (!user) {
+        return NextResponse.json(
+          { success: false, error: "Akun tidak ditemukan" },
+          { status: 404 }
+        );
+      }
+      return NextResponse.json({ success: true, data: user });
+    }
 
     // 1. Ambil Akun Admin & Staff & User Tentor dari tabel User
     const allUsers = await prisma.user.findMany({
@@ -309,6 +330,45 @@ export async function PUT(req: NextRequest) {
   } catch (error: any) {
     return NextResponse.json(
       { success: false, error: error.message || "Gagal memperbarui data akun" },
+      { status: 500 }
+    );
+  }
+}
+
+export async function PATCH(req: NextRequest) {
+  try {
+    const body = await req.json();
+    const { id, currentPassword } = body;
+
+    if (!id || !currentPassword) {
+      return NextResponse.json(
+        { success: false, error: "ID akun dan kata sandi saat ini wajib diisi!" },
+        { status: 400 }
+      );
+    }
+
+    const existing = await prisma.user.findUnique({ where: { id } });
+    if (!existing) {
+      return NextResponse.json(
+        { success: false, error: "Akun admin tidak ditemukan!" },
+        { status: 404 }
+      );
+    }
+
+    if (existing.passwordHash !== currentPassword) {
+      return NextResponse.json(
+        { success: false, error: "Kata sandi saat ini tidak sesuai!" },
+        { status: 400 }
+      );
+    }
+
+    return NextResponse.json({
+      success: true,
+      message: "Kata sandi saat ini terverifikasi.",
+    });
+  } catch (error: any) {
+    return NextResponse.json(
+      { success: false, error: error?.message || "Gagal memverifikasi kata sandi" },
       { status: 500 }
     );
   }

@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useState, useEffect } from "react";
 import { useThemeCMS } from "@/context/ThemeContext";
@@ -18,6 +18,7 @@ interface HonorItem {
   id: string;
   tutorName: string;
   specialization: string;
+  sessionsByGrade?: Record<string, number>;
   sessionsSD: number;
   sessionsSMP: number;
   sessionsSMA: number;
@@ -29,6 +30,7 @@ interface HonorItem {
 export default function FinancialReportPage() {
   const { themeColors } = useThemeCMS();
   const [honors, setHonors] = useState<HonorItem[]>([]);
+  const [gradeLevels, setGradeLevels] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
@@ -42,7 +44,14 @@ export default function FinancialReportPage() {
       try {
         const res = await fetch(`/api/reports/keuangan?month=${selectedMonth}`);
         const honorJson = await res.json();
-        if (honorJson.success) setHonors(honorJson.data || []);
+        if (honorJson.success) {
+          setHonors(honorJson.data || []);
+          setGradeLevels(
+            Array.isArray(honorJson.gradeLevels)
+              ? honorJson.gradeLevels
+              : ["SD", "SMP", "SMA"]
+          );
+        }
       } catch (err) {
         console.error("Gagal mengambil laporan keuangan:", err);
       } finally {
@@ -85,13 +94,19 @@ export default function FinancialReportPage() {
   const lunasCount = filteredHonors.filter((h) => h.status === "LUNAS").length;
   const pendingCount = filteredHonors.filter((h) => h.status === "PENDING").length;
 
+  const displayGrades = gradeLevels.length > 0 ? gradeLevels : ["SD", "SMP", "SMA"];
+
   const exportFinancialCSV = () => {
-    const headers = ["Nama Tentor", "Sesi SD", "Sesi SMP", "Sesi SMA", "Total Sesi", "Total Honor", "Status"];
+    const headers = [
+      "Nama Tentor",
+      ...displayGrades.map((g) => `Sesi ${g}`),
+      "Total Sesi",
+      "Total Honor",
+      "Status",
+    ];
     const rows = filteredHonors.map((h) => [
       `"${h.tutorName}"`,
-      h.sessionsSD,
-      h.sessionsSMP,
-      h.sessionsSMA,
+      ...displayGrades.map((g) => h.sessionsByGrade?.[g] ?? 0),
       h.totalSessions,
       h.totalHonor,
       h.status,
@@ -126,7 +141,7 @@ export default function FinancialReportPage() {
             </h1>
           </div>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-            Rekapitulasi pembayaran honor pengajar berbasis durasi jam mengajar per jenjang (SD, SMP, SMA).
+            Rekapitulasi pembayaran honor pengajar berbasis sesi mengajar per jenjang ({displayGrades.join(", ")}).
           </p>
         </div>
 
@@ -225,10 +240,16 @@ export default function FinancialReportPage() {
               Dihitung dari log mengajar per sesi sesuai konfigurasi tarif &bull; Periode: {selectedMonth}
             </p>
           </div>
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 rounded-xl">
-            <span className="w-2 h-2 rounded-full bg-amber-500"></span> SD
-            <span className="w-2 h-2 rounded-full bg-blue-500 ml-1"></span> SMP
-            <span className="w-2 h-2 rounded-full bg-purple-500 ml-1"></span> SMA
+          <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 rounded-xl">
+            {displayGrades.map((lvl, idx) => {
+              const dotColors = ["bg-amber-500", "bg-blue-500", "bg-purple-500", "bg-emerald-500", "bg-rose-500"];
+              return (
+                <span key={lvl} className="inline-flex items-center gap-1.5">
+                  <span className={`w-2 h-2 rounded-full ${dotColors[idx % dotColors.length]}`} />
+                  {lvl}
+                </span>
+              );
+            })}
           </div>
         </div>
 
@@ -239,22 +260,24 @@ export default function FinancialReportPage() {
               <span>Memuat data dari database...</span>
             </div>
           ) : (
-            <table className="w-full table-fixed text-left text-xs min-w-72">
+            <table className="w-full text-left text-xs min-w-[640px]">
               <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 uppercase font-semibold">
                 <tr>
-                  <th className="w-[24%] px-5 py-3.5">Nama Tentor</th>
-                  <th className="w-[12%] px-3 py-3.5 text-center">Sesi SD</th>
-                  <th className="w-[12%] px-3 py-3.5 text-center">Sesi SMP</th>
-                  <th className="w-[12%] px-3 py-3.5 text-center">Sesi SMA</th>
-                  <th className="w-[11%] px-4 py-3.5 text-center">Total Sesi</th>
-                  <th className="w-[15%] px-4 py-3.5">Total Honor</th>
-                  <th className="w-[14%] px-5 py-3.5 text-right">Status</th>
+                  <th className="px-5 py-3.5">Nama Tentor</th>
+                  {displayGrades.map((lvl) => (
+                    <th key={lvl} className="px-3 py-3.5 text-center whitespace-nowrap">
+                      Sesi {lvl}
+                    </th>
+                  ))}
+                  <th className="px-4 py-3.5 text-center whitespace-nowrap">Total Sesi</th>
+                  <th className="px-4 py-3.5 whitespace-nowrap">Total Honor</th>
+                  <th className="px-5 py-3.5 text-right whitespace-nowrap">Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {filteredHonors.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="text-center py-8 text-slate-400">
+                    <td colSpan={4 + displayGrades.length} className="text-center py-8 text-slate-400">
                       Tidak ada data honor tentor untuk periode ini.
                     </td>
                   </tr>
@@ -267,19 +290,27 @@ export default function FinancialReportPage() {
                         </div>
                         <div className="text-[11px] text-slate-400">{h.specialization}</div>
                       </td>
-                      <td className="px-3 py-3.5 text-center font-medium text-amber-600 dark:text-amber-400">
-                        {h.sessionsSD}
-                      </td>
-                      <td className="px-3 py-3.5 text-center font-medium text-blue-600 dark:text-blue-400">
-                        {h.sessionsSMP}
-                      </td>
-                      <td className="px-3 py-3.5 text-center font-medium text-purple-600 dark:text-purple-400">
-                        {h.sessionsSMA}
-                      </td>
+                      {displayGrades.map((lvl, idx) => {
+                        const textColors = [
+                          "text-amber-600 dark:text-amber-400",
+                          "text-blue-600 dark:text-blue-400",
+                          "text-purple-600 dark:text-purple-400",
+                          "text-emerald-600 dark:text-emerald-400",
+                          "text-rose-600 dark:text-rose-400",
+                        ];
+                        return (
+                          <td
+                            key={lvl}
+                            className={`px-3 py-3.5 text-center font-medium ${textColors[idx % textColors.length]}`}
+                          >
+                            {h.sessionsByGrade?.[lvl] ?? 0}
+                          </td>
+                        );
+                      })}
                       <td className="px-4 py-3.5 text-center font-bold text-slate-700 dark:text-slate-300">
                         {h.totalSessions}
                       </td>
-                      <td className="px-4 py-3.5 font-bold text-emerald-600 dark:text-emerald-400">
+                      <td className="px-4 py-3.5 font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
                         Rp {h.totalHonor.toLocaleString("id-ID")}
                       </td>
                       <td className="px-5 py-3.5 text-right">

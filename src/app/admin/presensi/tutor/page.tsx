@@ -58,6 +58,7 @@ export default function TutorAttendancePage() {
   // Form state
   const [tutorName, setTutorName] = useState("");
   const [selectedBranchId, setSelectedBranchId] = useState("");
+  const [gradeLevels, setGradeLevels] = useState<string[]>(["SD", "SMP", "SMA"]);
   const [gradeLevel, setGradeLevel] = useState("SMA");
   const [attendanceDate, setAttendanceDate] = useState(new Date().toISOString().split("T")[0]);
   const [startTime, setStartTime] = useState("16:00");
@@ -68,9 +69,10 @@ export default function TutorAttendancePage() {
 
   const fetchTutorsAndBranches = async () => {
     try {
-      const [resTutors, resBranches] = await Promise.all([
+      const [resTutors, resBranches, resRates] = await Promise.all([
         fetch("/api/tutors").then((r) => r.json()),
         fetch("/api/branches").then((r) => r.json()),
+        fetch("/api/financial-rates", { cache: "no-store" }).then((r) => r.json()).catch(() => null),
       ]);
       if (resTutors.success && Array.isArray(resTutors.data)) {
         setTutors(resTutors.data);
@@ -80,6 +82,9 @@ export default function TutorAttendancePage() {
         if (resBranches.data.length > 0 && !selectedBranchId) {
           setSelectedBranchId(resBranches.data[0].id);
         }
+      }
+      if (resRates?.success && Array.isArray(resRates.data?.gradeLevels) && resRates.data.gradeLevels.length > 0) {
+        setGradeLevels(resRates.data.gradeLevels);
       }
     } catch (e) {
       console.error(e);
@@ -111,7 +116,7 @@ export default function TutorAttendancePage() {
     setEditingItem(null);
     setTutorName("");
     if (branches.length > 0) setSelectedBranchId(branches[0].id);
-    setGradeLevel("SMA");
+    setGradeLevel(gradeLevels[0] || "SMA");
     setAttendanceDate(new Date().toISOString().split("T")[0]);
     setStartTime("16:00");
     setEndTime("17:30");
@@ -515,10 +520,14 @@ export default function TutorAttendancePage() {
                     onChange={(e) => setGradeLevel(e.target.value)}
                     className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   >
-                    <option value="SD">Jenjang SD</option>
-                    <option value="SMP">Jenjang SMP</option>
-                    <option value="SMA">Jenjang SMA / SMK</option>
-                    <option value="Alumni">Intensif UTBK / Alumni</option>
+                    {(gradeLevel && !gradeLevels.includes(gradeLevel)
+                      ? [...gradeLevels, gradeLevel]
+                      : gradeLevels
+                    ).map((lvl) => (
+                      <option key={lvl} value={lvl}>
+                        Jenjang {lvl}
+                      </option>
+                    ))}
                   </select>
                 </div>
               </div>
