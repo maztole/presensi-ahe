@@ -40,7 +40,6 @@ export async function PUT(req: NextRequest) {
       accentColor,
       themeMode,
       lateToleranceMinutes,
-      waTemplate,
     } = body;
 
     const updateData: Record<string, any> = {};
@@ -51,7 +50,6 @@ export async function PUT(req: NextRequest) {
     if (lateToleranceMinutes !== undefined) {
       updateData.lateToleranceMinutes = Number(lateToleranceMinutes) || 15;
     }
-    if (typeof waTemplate === "string") updateData.waTemplate = waTemplate;
 
     const updated = await prisma.settingCMS.upsert({
       where: { id: DEFAULT_SETTINGS_ID },

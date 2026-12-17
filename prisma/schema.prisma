@@ -193,7 +193,6 @@ model SettingCMS {
   accentColor          String   @default("blue")
   themeMode            String   @default("light")
   lateToleranceMinutes Int      @default(15)
-  waTemplate           String   @default("Halo {nama_tentor}, presensi sesi {jenjang} di {cabang} pada {tanggal} pukul {jam} telah tercatat dengan status *{status}*. Terima kasih.")
   updatedAt            DateTime @updatedAt
 
   @@map("settings_cms")
