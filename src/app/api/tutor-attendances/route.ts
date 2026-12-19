@@ -1,6 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { buildAttendanceDedupeKey } from "@/lib/attendance-dedupe";
+import {
+  formatWibTime,
+  normalizeDateString,
+  nowAsWallClockDate,
+  parseDateOnlyUtc,
+  parseWibDateTime,
+} from "@/lib/wib-date";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -20,8 +27,8 @@ export async function GET(req: NextRequest) {
 
     if (month && month.includes("-")) {
       const [year, mon] = month.split("-").map(Number);
-      startOfDay = new Date(year, mon - 1, 1, 0, 0, 0, 0);
-      endOfDay = new Date(year, mon, 0, 23, 59, 59, 999);
+      startOfDay = new Date(Date.UTC(year, mon - 1, 1, 0, 0, 0, 0));
+      endOfDay = new Date(Date.UTC(year, mon, 0, 23, 59, 59, 999));
       dateWhere = {
         date: {
           gte: startOfDay,
@@ -29,9 +36,9 @@ export async function GET(req: NextRequest) {
         },
       };
     } else if (date && date.includes("-")) {
-      const [y, m, d] = date.split("-").map(Number);
-      startOfDay = new Date(y, m - 1, d, 0, 0, 0, 0);
-      endOfDay = new Date(y, m - 1, d, 23, 59, 59, 999);
+      const dateStr = normalizeDateString(date);
+      startOfDay = new Date(`${dateStr}T00:00:00.000Z`);
+      endOfDay = new Date(`${dateStr}T23:59:59.999Z`);
       dateWhere = {
         date: {
           gte: startOfDay,
@@ -64,20 +71,24 @@ export async function GET(req: NextRequest) {
     const uniqueMap = new Map<string, any>();
 
     for (const a of attendances) {
-      const dateObj = a.date ? new Date(a.date) : new Date();
-      const dateKey = dateObj.toISOString().split("T")[0];
+      const dateKey = normalizeDateString(a.date);
+      const dateObj = parseDateOnlyUtc(dateKey);
       const dedupeKey = buildAttendanceDedupeKey(a);
 
       if (!uniqueMap.has(dedupeKey)) {
-        const dayName = new Intl.DateTimeFormat("id-ID", { weekday: "long" }).format(dateObj);
+        const dayName = new Intl.DateTimeFormat("id-ID", {
+          weekday: "long",
+          timeZone: "UTC",
+        }).format(dateObj);
         const dateFormatted = new Intl.DateTimeFormat("id-ID", {
           day: "numeric",
           month: "short",
           year: "numeric",
+          timeZone: "UTC",
         }).format(dateObj);
 
-        const timeInStr = a.timeIn ? new Date(a.timeIn).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) : "-";
-        const timeOutStr = a.timeOut ? new Date(a.timeOut).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) : "";
+        const timeInStr = formatWibTime(a.timeIn);
+        const timeOutStr = a.timeOut ? formatWibTime(a.timeOut) : "";
         const timeDisplay = timeOutStr ? `${timeInStr} - ${timeOutStr}` : timeInStr;
 
         uniqueMap.set(dedupeKey, {
@@ -140,43 +151,16 @@ export async function POST(req: NextRequest) {
       resolvedBranchId = firstBranch?.id || null;
     }
 
-    const attendanceDate = date ? new Date(date) : new Date();
-    let calculatedTimeIn = new Date();
-    if (startTime) {
-      const [hours, minutes] = startTime.split(":").map(Number);
-      calculatedTimeIn = new Date(attendanceDate);
-      if (!isNaN(hours) && !isNaN(minutes)) {
-        calculatedTimeIn.setHours(hours, minutes, 0, 0);
-      }
-    }
+    const dateStr = normalizeDateString(date);
+    const attendanceDate = parseDateOnlyUtc(dateStr);
+    const calculatedTimeIn =
+      (startTime ? parseWibDateTime(dateStr, startTime) : null) ||
+      nowAsWallClockDate(dateStr);
 
-    let calculatedTimeOut: Date | null = null;
-    if (endTime) {
-      const [hours, minutes] = endTime.split(":").map(Number);
-      calculatedTimeOut = new Date(attendanceDate);
-      if (!isNaN(hours) && !isNaN(minutes)) {
-        calculatedTimeOut.setHours(hours, minutes, 0, 0);
-      }
-    }
+    const calculatedTimeOut = endTime ? parseWibDateTime(dateStr, endTime) : null;
 
-    const dayStart = new Date(
-      attendanceDate.getFullYear(),
-      attendanceDate.getMonth(),
-      attendanceDate.getDate(),
-      0,
-      0,
-      0,
-      0
-    );
-    const dayEnd = new Date(
-      attendanceDate.getFullYear(),
-      attendanceDate.getMonth(),
-      attendanceDate.getDate(),
-      23,
-      59,
-      59,
-      999
-    );
+    const dayStart = new Date(`${dateStr}T00:00:00.000Z`);
+    const dayEnd = new Date(`${dateStr}T23:59:59.999Z`);
 
     const existingSameSession = await prisma.tutorAttendance.findFirst({
       where: {
@@ -268,24 +252,24 @@ export async function PUT(req: NextRequest) {
       if (existing) targetTutorId = existing.id;
     }
 
-    const attendanceDate = date ? new Date(date) : undefined;
-    let calculatedTimeIn: Date | undefined = undefined;
-    if (startTime && attendanceDate) {
-      const [hours, minutes] = startTime.split(":").map(Number);
-      calculatedTimeIn = new Date(attendanceDate);
-      if (!isNaN(hours) && !isNaN(minutes)) {
-        calculatedTimeIn.setHours(hours, minutes, 0, 0);
-      }
+    let existingDateStr: string | null = date ? normalizeDateString(date) : null;
+    if (!existingDateStr && (startTime || endTime)) {
+      const currentAtt = await prisma.tutorAttendance.findUnique({
+        where: { id },
+        select: { date: true },
+      });
+      existingDateStr = normalizeDateString(currentAtt?.date);
     }
 
-    let calculatedTimeOut: Date | undefined = undefined;
-    if (endTime && attendanceDate) {
-      const [hours, minutes] = endTime.split(":").map(Number);
-      calculatedTimeOut = new Date(attendanceDate);
-      if (!isNaN(hours) && !isNaN(minutes)) {
-        calculatedTimeOut.setHours(hours, minutes, 0, 0);
-      }
-    }
+    const attendanceDate = date ? parseDateOnlyUtc(date) : undefined;
+    const calculatedTimeIn =
+      startTime && existingDateStr
+        ? parseWibDateTime(existingDateStr, startTime) || undefined
+        : undefined;
+    const calculatedTimeOut =
+      endTime && existingDateStr
+        ? parseWibDateTime(existingDateStr, endTime) || undefined
+        : undefined;
 
     let updated;
     try {

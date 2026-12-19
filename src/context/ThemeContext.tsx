@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, { createContext, useContext, useState, useEffect, useRef } from "react";
 
 export type AccentColor = "blue" | "emerald" | "indigo" | "violet" | "rose" | "amber";
 
@@ -143,8 +143,11 @@ const defaultSettings = defaultThemeSettings;
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
+const STORAGE_KEY = "epresensi_theme_cms";
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [settings, setSettings] = useState<ThemeSettings>(defaultSettings);
+  const hasUserMutatedRef = useRef(false);
 
   // Apply dark class helper
   const applyThemeMode = (mode: "light" | "dark") => {
@@ -158,48 +161,109 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const persistLocal = (next: ThemeSettings) => {
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    }
+  };
+
+  const persistRemote = (next: ThemeSettings) => {
+    fetch("/api/settings", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        lesName: next.lesName,
+        lesTagline: next.lesTagline,
+        accentColor: next.accentColor,
+        themeMode: next.mode,
+        sidebarMode: next.sidebarMode,
+        lateToleranceMinutes: next.lateToleranceMinutes,
+      }),
+    }).catch((err) => console.error("Failed to save CMS settings:", err));
+  };
+
   useEffect(() => {
     if (typeof window === "undefined") return;
 
+    let initial = defaultSettings;
     try {
-      const saved = window.localStorage.getItem("epresensi_theme_cms");
+      const saved = window.localStorage.getItem(STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved) as Partial<ThemeSettings>;
+        initial = { ...defaultSettings, ...parsed };
         // eslint-disable-next-line react-hooks/set-state-in-effect
-        setSettings({ ...defaultSettings, ...parsed });
+        setSettings(initial);
       }
     } catch (error) {
       console.error("Failed to parse saved theme settings", error);
     }
 
-    applyThemeMode(defaultSettings.mode);
+    applyThemeMode(initial.mode);
+
+    let active = true;
+    fetch("/api/settings", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((json) => {
+        if (!active || hasUserMutatedRef.current) return;
+        if (json?.success && json.data) {
+          const d = json.data;
+          const dbSettings: ThemeSettings = {
+            lesName: d.lesName || defaultSettings.lesName,
+            lesTagline: d.lesTagline || defaultSettings.lesTagline,
+            accentColor: (d.accentColor as AccentColor) in colorThemes ? d.accentColor : defaultSettings.accentColor,
+            mode: d.themeMode === "dark" ? "dark" : "light",
+            sidebarMode: d.sidebarMode === "light" ? "light" : "dark",
+            lateToleranceMinutes: Number(d.lateToleranceMinutes) || defaultSettings.lateToleranceMinutes,
+          };
+          setSettings(dbSettings);
+          persistLocal(dbSettings);
+          applyThemeMode(dbSettings.mode);
+        }
+      })
+      .catch(() => {
+        // Keep localStorage settings if offline
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem("epresensi_theme_cms", JSON.stringify(settings));
-    }
     applyThemeMode(settings.mode);
-  }, [settings]);
+  }, [settings.mode]);
 
   const updateSettings = (newSettings: Partial<ThemeSettings>) => {
+    hasUserMutatedRef.current = true;
     setSettings((prev) => {
       const updated = { ...prev, ...newSettings };
-      if (newSettings.mode) {
-        applyThemeMode(newSettings.mode);
-      }
+      persistLocal(updated);
+      applyThemeMode(updated.mode);
+      persistRemote(updated);
       return updated;
     });
   };
 
   const toggleMode = () => {
-    updateSettings({ mode: settings.mode === "dark" ? "light" : "dark" });
+    hasUserMutatedRef.current = true;
+    setSettings((prev) => {
+      const nextMode: "light" | "dark" = prev.mode === "dark" ? "light" : "dark";
+      const updated = { ...prev, mode: nextMode };
+      persistLocal(updated);
+      applyThemeMode(nextMode);
+      persistRemote(updated);
+      return updated;
+    });
   };
 
   const resetSettings = () => {
+    hasUserMutatedRef.current = true;
     setSettings(defaultSettings);
-    localStorage.removeItem("epresensi_theme_cms");
+    if (typeof window !== "undefined") {
+      window.localStorage.removeItem(STORAGE_KEY);
+    }
     applyThemeMode(defaultSettings.mode);
+    persistRemote(defaultSettings);
   };
 
   const currentThemeColors = colorThemes[settings.accentColor] || colorThemes.blue;

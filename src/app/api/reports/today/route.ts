@@ -1,15 +1,16 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { dedupeAttendances } from "@/lib/attendance-dedupe";
+import { formatWibTime, getTodayWibDateString } from "@/lib/wib-date";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export async function GET() {
   try {
-    const today = new Date();
-    const startOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 0, 0, 0, 0);
-    const endOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 23, 59, 59, 999);
+    const todayStr = getTodayWibDateString();
+    const startOfDay = new Date(`${todayStr}T00:00:00.000Z`);
+    const endOfDay = new Date(`${todayStr}T23:59:59.999Z`);
 
     // Fetch Today's Tutor Attendances
     const rawTutorAttendances = await prisma.tutorAttendance.findMany({
@@ -56,7 +57,7 @@ export async function GET() {
         name: ta.tutor.name,
         role: "tutor" as const,
         classOrSubject: branchName ? `${grade} - ${branchName}` : grade,
-        timestamp: new Date(ta.timeIn).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) + " WIB",
+        timestamp: formatWibTime(ta.timeIn) + " WIB",
         status: ta.status.toLowerCase(),
         rawDate: ta.timeIn,
       };

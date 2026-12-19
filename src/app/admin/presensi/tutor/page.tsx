@@ -131,8 +131,12 @@ export default function TutorAttendancePage() {
     setSelectedBranchId(item.branchId || (branches.length > 0 ? branches[0].id : ""));
     setGradeLevel(item.gradeLevel || "SMA");
     setAttendanceDate(item.date && item.date !== "-" ? item.date : new Date().toISOString().split("T")[0]);
-    setStartTime(item.timeIn && item.timeIn !== "-" ? item.timeIn : "16:00");
-    setEndTime(item.timeOut || "17:30");
+    setStartTime(
+      item.timeIn && item.timeIn !== "-"
+        ? item.timeIn.replace(".", ":")
+        : "16:00"
+    );
+    setEndTime(item.timeOut ? item.timeOut.replace(".", ":") : "17:30");
     setSessionTopic(item.sessionTopic || "");
     setNotes(item.notes && item.notes !== "-" ? item.notes : "");
     setIsModalOpen(true);

@@ -19,10 +19,13 @@ const colorOptions: { id: AccentColor; name: string; bgClass: string; borderClas
 ];
 
 export function ThemeCustomizerModal({ isOpen, onClose }: ModalProps) {
+  if (!isOpen) return null;
+  return <ThemeCustomizerModalContent onClose={onClose} />;
+}
+
+function ThemeCustomizerModalContent({ onClose }: { onClose: () => void }) {
   const { settings, updateSettings, resetSettings } = useThemeCMS();
   const [formState, setFormState] = useState(settings);
-
-  if (!isOpen) return null;
 
   const handleSave = () => {
     updateSettings(formState);

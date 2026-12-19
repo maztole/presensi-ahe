@@ -39,6 +39,7 @@ export async function PUT(req: NextRequest) {
       lesTagline,
       accentColor,
       themeMode,
+      sidebarMode,
       lateToleranceMinutes,
     } = body;
 
@@ -47,6 +48,7 @@ export async function PUT(req: NextRequest) {
     if (typeof lesTagline === "string") updateData.lesTagline = lesTagline.trim();
     if (typeof accentColor === "string") updateData.accentColor = accentColor;
     if (typeof themeMode === "string") updateData.themeMode = themeMode;
+    if (typeof sidebarMode === "string") updateData.sidebarMode = sidebarMode;
     if (lateToleranceMinutes !== undefined) {
       updateData.lateToleranceMinutes = Number(lateToleranceMinutes) || 15;
     }

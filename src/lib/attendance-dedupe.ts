@@ -1,3 +1,5 @@
+import { formatWibTime, normalizeDateString } from "@/lib/wib-date";
+
 export interface DedupeableAttendance {
   tutorId: string;
   branchId?: string | null;
@@ -7,20 +9,19 @@ export interface DedupeableAttendance {
 }
 
 /**
- * Builds a unique key for a tutor attendance record based on tutor, date, branch, and start time
+ * Builds a unique key for a tutor attendance record based on tutor, date, branch, and WIB start time
  * so duplicate check-ins at the same place and time are only counted once.
  */
 export function buildAttendanceDedupeKey(record: DedupeableAttendance): string {
   const tutorKey = record.tutorId || record.recordedBy || "unknown";
-  const dateObj = record.date ? new Date(record.date) : new Date();
-  const dateKey = `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, "0")}-${String(dateObj.getDate()).padStart(2, "0")}`;
+  const dateKey = normalizeDateString(record.date);
   const branchKey = record.branchId || "default";
 
   let timeKey = "no-time";
   if (record.timeIn) {
-    const t = new Date(record.timeIn);
-    if (!isNaN(t.getTime())) {
-      timeKey = `${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}`;
+    const formatted = formatWibTime(record.timeIn);
+    if (formatted !== "-") {
+      timeKey = formatted.replace(".", ":");
     }
   }
 

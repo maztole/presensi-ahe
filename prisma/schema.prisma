@@ -192,6 +192,7 @@ model SettingCMS {
   lesTagline           String   @default("Sistem Presensi & Manajemen Tentor")
   accentColor          String   @default("blue")
   themeMode            String   @default("light")
+  sidebarMode          String   @default("dark")
   lateToleranceMinutes Int      @default(15)
   updatedAt            DateTime @updatedAt
 
