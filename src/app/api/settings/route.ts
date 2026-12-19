@@ -22,10 +22,12 @@ export async function GET() {
       { success: true, data: settings },
       { headers: { "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate" } }
     );
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("GET /api/settings error:", error);
+    const message =
+      error instanceof Error ? error.message : "Gagal memuat pengaturan sistem";
     return NextResponse.json(
-      { success: false, error: error?.message || "Gagal memuat pengaturan sistem" },
+      { success: false, error: message },
       { status: 500 }
     );
   }
@@ -43,7 +45,14 @@ export async function PUT(req: NextRequest) {
       lateToleranceMinutes,
     } = body;
 
-    const updateData: Record<string, any> = {};
+    const updateData: {
+      lesName?: string;
+      lesTagline?: string;
+      accentColor?: string;
+      themeMode?: string;
+      sidebarMode?: string;
+      lateToleranceMinutes?: number;
+    } = {};
     if (typeof lesName === "string") updateData.lesName = lesName.trim();
     if (typeof lesTagline === "string") updateData.lesTagline = lesTagline.trim();
     if (typeof accentColor === "string") updateData.accentColor = accentColor;
@@ -67,10 +76,12 @@ export async function PUT(req: NextRequest) {
       message: "Pengaturan berhasil disimpan ke database!",
       data: updated,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("PUT /api/settings error:", error);
+    const message =
+      error instanceof Error ? error.message : "Gagal menyimpan pengaturan sistem";
     return NextResponse.json(
-      { success: false, error: error?.message || "Gagal menyimpan pengaturan sistem" },
+      { success: false, error: message },
       { status: 500 }
     );
   }

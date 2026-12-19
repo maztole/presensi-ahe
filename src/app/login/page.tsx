@@ -30,14 +30,20 @@ export default function LoginPage() {
   const [showForgotInfo, setShowForgotInfo] = useState(false);
 
   useEffect(() => {
+    let active = true;
     try {
       const remembered = localStorage.getItem("epresensi_remember_email");
       if (remembered) {
-        setEmail(remembered);
+        queueMicrotask(() => {
+          if (active) setEmail(remembered);
+        });
       }
     } catch {
       // ignore storage errors
     }
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleLogin = async (e: React.FormEvent) => {

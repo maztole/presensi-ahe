@@ -45,11 +45,11 @@ export async function GET() {
       TIDAK_HADIR: 0,
     };
 
-    tutorAttendances.forEach((ta: any) => {
+    tutorAttendances.forEach((ta) => {
       if (statusCounts[ta.status] !== undefined) statusCounts[ta.status]++;
     });
 
-    const recentActivities = tutorAttendances.map((ta: any) => {
+    const recentActivities = tutorAttendances.map((ta) => {
       const grade = ta.gradeLevel ? `Jenjang ${ta.gradeLevel}` : "Jenjang -";
       const branchName = ta.branch?.name || "";
       return {
@@ -64,8 +64,8 @@ export async function GET() {
     });
 
     const absenceList = tutorAttendances
-      .filter((ta: any) => ta.status === "TIDAK_HADIR")
-      .map((ta: any) => ({
+      .filter((ta) => ta.status === "TIDAK_HADIR")
+      .map((ta) => ({
         id: ta.id,
         name: ta.tutor.name,
         role: "tutor" as const,
@@ -87,7 +87,7 @@ export async function GET() {
         schedules: [],
       },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Gagal mengambil data dashboard hari ini:", error);
     return NextResponse.json(
       { success: false, error: "Gagal mengambil data dashboard hari ini" },

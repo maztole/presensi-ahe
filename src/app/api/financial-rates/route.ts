@@ -21,10 +21,12 @@ export async function GET() {
       { success: true, data: { honorRates, gradeLevels } },
       { headers: { "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate" } }
     );
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Fetch financial rates error:", error);
+    const message =
+      error instanceof Error ? error.message : "Gagal mengambil tarif honor dari database";
     return NextResponse.json(
-      { success: false, error: error?.message || "Gagal mengambil tarif honor dari database" },
+      { success: false, error: message },
       { status: 500, headers: { "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate" } }
     );
   }
@@ -119,10 +121,12 @@ export async function DELETE(req: NextRequest) {
       message: `Jenjang "${gradeLevel}" berhasil dihapus`,
       data: { honorRates, gradeLevels },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Delete financial rate error:", error);
+    const message =
+      error instanceof Error ? error.message : "Gagal menghapus jenjang";
     return NextResponse.json(
-      { success: false, error: error?.message || "Gagal menghapus jenjang" },
+      { success: false, error: message },
       { status: 500 }
     );
   }
